@@ -46,7 +46,7 @@ export default function CheckoutPage() {
 
   if (!ready) {
     return (
-      <main className="container py-20">
+      <main className="public-checkout container py-20">
         Cargando compra...
       </main>
     );
@@ -54,7 +54,7 @@ export default function CheckoutPage() {
 
   if (!cart.length) {
     return (
-      <main className="container min-h-[65vh] py-20 text-center">
+      <main className="public-checkout container min-h-[65vh] py-20 text-center">
         <ShoppingBag
           size={55}
           className="mx-auto text-[#77772f]"
@@ -73,7 +73,7 @@ export default function CheckoutPage() {
   }
 
   return (
-    <main className="container py-12 md:py-16">
+    <main className="public-checkout container py-12 md:py-16">
 
       <Link
         href="/carrito"
@@ -92,12 +92,12 @@ export default function CheckoutPage() {
 
       <form
         onSubmit={e=>e.preventDefault()}
-        className="mt-10 grid items-start gap-8 lg:grid-cols-[1fr_380px]"
+        className="checkout-layout mt-10 grid items-start gap-8 lg:grid-cols-[1fr_380px]"
       >
 
-        <div className="space-y-6">
+        <div className="checkout-fields space-y-6">
 
-          <section className="rounded-[2rem] bg-white p-6 shadow-soft md:p-8">
+          <section className="checkout-section rounded-[2rem] bg-white p-6 shadow-soft md:p-8">
 
             <h2 className="flex items-center gap-3 text-2xl font-black">
               <User className="text-[#77772f]"/>
@@ -146,14 +146,14 @@ export default function CheckoutPage() {
             </div>
           </section>
 
-          <section className="rounded-[2rem] bg-white p-6 shadow-soft md:p-8">
+          <section className="checkout-section rounded-[2rem] bg-white p-6 shadow-soft md:p-8">
 
             <h2 className="flex items-center gap-3 text-2xl font-black">
               <Truck className="text-[#77772f]"/>
               Método de entrega
             </h2>
 
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            <div className="checkout-delivery mt-6 grid gap-4 sm:grid-cols-2">
 
               <button
                 type="button"
@@ -238,7 +238,7 @@ export default function CheckoutPage() {
 
           </section>
 
-          <section className="rounded-[2rem] bg-white p-6 shadow-soft md:p-8">
+          <section className="checkout-section rounded-[2rem] bg-white p-6 shadow-soft md:p-8">
 
             <h2 className="flex items-center gap-3 text-2xl font-black">
               <CreditCard className="text-[#77772f]"/>
@@ -251,7 +251,7 @@ export default function CheckoutPage() {
                 type="button"
                 aria-pressed={paymentMethod==="MERCADOPAGO"}
                 onClick={()=>setPaymentMethod("MERCADOPAGO")}
-                className={`flex w-full items-center gap-4 rounded-2xl border-2 p-5 text-left ${
+                className={`checkout-payment flex w-full items-center gap-4 rounded-2xl border-2 p-5 text-left ${
                   paymentMethod==="MERCADOPAGO"
                     ? "border-[#77772f] bg-[#f7f1df]"
                     : "border-black/10"
@@ -278,7 +278,7 @@ export default function CheckoutPage() {
                 type="button"
                 aria-pressed={paymentMethod==="TRANSFER"}
                 onClick={()=>setPaymentMethod("TRANSFER")}
-                className={`flex w-full items-center gap-4 rounded-2xl border-2 p-5 text-left ${
+                className={`checkout-payment flex w-full items-center gap-4 rounded-2xl border-2 p-5 text-left ${
                   paymentMethod==="TRANSFER"
                     ? "border-[#77772f] bg-[#f7f1df]"
                     : "border-black/10"
@@ -314,7 +314,7 @@ export default function CheckoutPage() {
 
         </div>
 
-        <aside className="rounded-[2rem] bg-white p-7 shadow-soft lg:sticky lg:top-28">
+        <aside className="checkout-summary rounded-[2rem] bg-white p-7 shadow-soft lg:sticky lg:top-28">
 
           <h2 className="text-2xl font-black">
             Resumen del pedido
@@ -329,7 +329,7 @@ export default function CheckoutPage() {
             {cart.map(product=>(
               <div
                 key={product.id}
-                className="flex items-center gap-3 border-b border-black/10 pb-4"
+                className="checkout-product flex items-center gap-3 border-b border-black/10 pb-4"
               >
 
                 <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-[#ded1ae]">

@@ -16,7 +16,7 @@ export default function CartPage() {
   } = useCart();
 
   return (
-    <main className="container min-h-[65vh] py-12 md:py-16">
+    <main className="public-cart container min-h-[65vh] py-12 md:py-16">
 
       <Link
         href="/tienda"
@@ -32,7 +32,7 @@ export default function CartPage() {
       {!ready ? (
         <p className="mt-8">Cargando carrito...</p>
       ) : cart.length === 0 ? (
-        <div className="mt-10 rounded-[2rem] bg-white p-12 text-center shadow-soft">
+        <div className="cart-empty mt-10 rounded-[2rem] bg-white p-12 text-center shadow-soft">
           <ShoppingBag size={54} className="mx-auto text-[#77772f]"/>
           <h2 className="mt-5 text-2xl font-black">
             Tu carrito esta vacio
@@ -48,16 +48,16 @@ export default function CartPage() {
           </Link>
         </div>
       ) : (
-        <div className="mt-10 grid items-start gap-8 lg:grid-cols-[1fr_360px]">
+        <div className="cart-layout mt-10 grid items-start gap-8 lg:grid-cols-[1fr_360px]">
 
           <section className="space-y-4">
 
             {cart.map(product => (
               <article
                 key={product.id}
-                className="flex flex-wrap items-center gap-5 rounded-[2rem] bg-white p-5 shadow-soft"
+                className="cart-item flex flex-wrap items-center gap-5 rounded-[2rem] bg-white p-5 shadow-soft"
               >
-                <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-2xl bg-[#ded1ae]">
+                <div className="cart-image grid size-24 shrink-0 place-items-center overflow-hidden rounded-2xl bg-[#ded1ae]">
                   {product.imageUrl ? (
                     <img
                       src={product.imageUrl}
@@ -69,7 +69,7 @@ export default function CartPage() {
                   )}
                 </div>
 
-                <div className="min-w-0 flex-1">
+                <div className="cart-info min-w-0 flex-1">
                   <h2 className="text-lg font-black">
                     {product.name}
                   </h2>
@@ -77,7 +77,7 @@ export default function CartPage() {
                     {money(product.price)} por unidad
                   </p>
 
-                  <div className="mt-4 flex items-center gap-3">
+                  <div className="cart-quantity mt-4 flex items-center gap-3">
                     <button
                       aria-label="Reducir cantidad"
                       onClick={()=>change(product.id,-1)}
@@ -105,7 +105,7 @@ export default function CartPage() {
                   </div>
                 </div>
 
-                <div className="ml-auto text-right">
+                <div className="cart-item-total ml-auto text-right">
                   <strong className="block text-xl text-[#77772f]">
                     {money(product.price*product.quantity)}
                   </strong>
@@ -132,7 +132,7 @@ export default function CartPage() {
 
           </section>
 
-          <aside className="rounded-[2rem] bg-white p-7 shadow-soft">
+          <aside className="cart-summary rounded-[2rem] bg-white p-7 shadow-soft">
             <h2 className="text-2xl font-black">
               Resumen de compra
             </h2>

@@ -17,12 +17,12 @@ const gallery = [
 
 export default function HomePage() {
   return (
-    <main>
+    <main className="public-home">
       <HomeCarousel />
       <FeaturedProductsCarousel />
 
       <section className="border-b border-black/10 bg-white">
-        <div className="container grid gap-7 py-8 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="home-benefits container grid gap-7 py-8 sm:grid-cols-2 lg:grid-cols-4">
           {[
             { icon: Trees, title: "5.000 m²", text: "Terreno cercado y seguro" },
             { icon: Home, title: "Sin jaulas", text: "Descanso dentro del hogar" },
@@ -45,7 +45,7 @@ export default function HomePage() {
 
       <section id="nosotros" className="bg-[#303216] py-24 text-[#fffbed]">
         <div className="container grid items-center gap-14 lg:grid-cols-[.95fr_1.05fr]">
-          <div className="relative min-h-[590px] overflow-hidden rounded-[3rem]"><Image src="/images/small-group.webp" alt="Perros chicos en el jardín" fill className="object-cover" sizes="(max-width: 1024px) 100vw, 45vw" /></div>
+          <div className="home-about-image relative min-h-[590px] overflow-hidden rounded-[3rem]"><Image src="/images/small-group.webp" alt="Perros chicos en el jardín" fill className="object-cover" sizes="(max-width: 1024px) 100vw, 45vw" /></div>
           <div><span className="eyebrow text-[#c8c879]">Quiénes somos</span><h2 className="display mt-4 text-5xl font-bold md:text-6xl">No recibimos huéspedes. Recibimos primos.</h2><p className="mt-6 text-lg leading-8 text-white/75">La familia está formada por Aslan, un golden amigable y juguetón; Donna, una bulldog inglesa de personalidad seria pero muy compañera; Axel, dedicado al cuidado y bienestar de los peludos; y Camila, enfermera y apasionada por los animales.</p><p className="mt-5 text-lg leading-8 text-white/75">Juntos buscamos que cada perro viva una experiencia libre, natural y de socialización, con el tiempo y la atención que necesita.</p><div className="mt-9 grid gap-4 sm:grid-cols-2"><p className="flex gap-3"><ShieldCheck className="shrink-0 text-[#c8c879]" /> Supervisión y cuidado</p><p className="flex gap-3"><Bone className="shrink-0 text-[#c8c879]" /> Rutinas personalizadas</p><p className="flex gap-3"><Trees className="shrink-0 text-[#c8c879]" /> Naturaleza y espacio</p><p className="flex gap-3"><Heart className="shrink-0 text-[#c8c879]" /> Trato cercano y familiar</p></div></div>
         </div>
       </section>
@@ -67,7 +67,7 @@ export default function HomePage() {
       <section className="bg-[#e9e1ca] py-24">
         <div className="container">
           <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end"><div className="max-w-3xl"><span className="eyebrow">Un día con los primos</span><h2 className="display mt-4 text-5xl font-bold md:text-6xl">Mucho espacio para jugar, compartir y descansar</h2></div><a href={process.env.NEXT_PUBLIC_INSTAGRAM_URL || "#"} className="button border border-black/15 bg-white">Ver Instagram <ArrowRight size={18} /></a></div>
-          <div className="mt-12 grid auto-rows-[220px] grid-cols-2 gap-4 md:grid-cols-3 md:auto-rows-[280px]">{gallery.map((photo) => <div key={photo.src} className={`relative overflow-hidden rounded-[1.7rem] ${photo.tall ? "row-span-2" : ""}`}><Image src={photo.src} alt={photo.alt} fill className="object-cover transition duration-500 hover:scale-105" sizes="(max-width: 768px) 50vw, 33vw" /></div>)}</div>
+          <div className="home-gallery mt-12 grid auto-rows-[220px] grid-cols-2 gap-4 md:grid-cols-3 md:auto-rows-[280px]">{gallery.map((photo) => <div key={photo.src} className={`relative overflow-hidden rounded-[1.7rem] ${photo.tall ? "row-span-2" : ""}`}><Image src={photo.src} alt={photo.alt} fill className="object-cover transition duration-500 hover:scale-105" sizes="(max-width: 768px) 50vw, 33vw" /></div>)}</div>
         </div>
       </section>
 

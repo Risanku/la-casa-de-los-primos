@@ -56,7 +56,7 @@ export default function HomeCarousel() {
 
   return (
     <section
-      className="relative isolate min-h-[690px] overflow-hidden bg-[#303216] text-[#fffbed] md:min-h-[760px]"
+      className="public-hero relative isolate min-h-[690px] overflow-hidden bg-[#303216] text-[#fffbed] md:min-h-[760px]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
@@ -81,7 +81,7 @@ export default function HomeCarousel() {
             sizes="100vw"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#20220f]/95 via-[#303216]/75 to-[#303216]/15" />
-          <div className="container relative flex min-h-[690px] items-center py-24 md:min-h-[760px]">
+          <div className="hero-content container relative flex min-h-[690px] items-center py-24 md:min-h-[760px]">
             <div className="max-w-3xl">
               <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/20 px-4 py-2 text-sm font-bold backdrop-blur">
                 <MapPin size={16} /> {slide.badge}
