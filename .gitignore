@@ -6,3 +6,7 @@ dist/
 *.log
 uploads/
 
+
+.env.example.local-backup
+
+*.tsbuildinfo

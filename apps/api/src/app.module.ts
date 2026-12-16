@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from "@nestjs/config";
 import { JwtModule } from "@nestjs/jwt";
 import { ProductsController } from "./products.controller";
 import { CheckoutController } from "./checkout.controller";
+import { OrdersController } from "./orders.controller";
 import { AuthController } from "./auth.controller";
 import { AuthGuard } from "./auth.guard";
 import { PrismaService } from "./prisma.service";
@@ -18,7 +19,7 @@ import { PrismaService } from "./prisma.service";
       }),
     }),
   ],
-  controllers: [ProductsController, CheckoutController, AuthController],
+  controllers: [ProductsController, CheckoutController, AuthController, OrdersController],
   providers: [PrismaService, AuthGuard],
 })
 export class AppModule {}

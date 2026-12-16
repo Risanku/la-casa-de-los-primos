@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { publicPrice } from "./pricing";
 import { ShoppingBag } from "lucide-react";
 import {
   createContext,
@@ -36,7 +37,7 @@ type CartContextType = {
 };
 
 const CartContext = createContext<CartContextType | null>(null);
-const STORAGE_KEY = "primos_cart";
+const STORAGE_KEY = "primos_cart_v2";
 
 export const money = (value: number) =>
   new Intl.NumberFormat("es-UY", {
@@ -89,7 +90,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [cart, ready]);
 
   function add(product: CartProduct) {
-    const price = Number(product.price);
+    const price = publicPrice(product.price);
 
     if (
       !Number.isInteger(product.stock) ||

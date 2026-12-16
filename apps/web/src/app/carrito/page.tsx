@@ -157,15 +157,15 @@ export default function CartPage() {
               <span>{money(total)}</span>
             </div>
 
-            <button
-              disabled
-              className="button mt-6 w-full bg-[#77772f] text-white disabled:opacity-60"
+            <Link
+              href="/checkout"
+              className="button mt-6 w-full bg-[#77772f] text-white"
             >
               Continuar compra
-            </button>
+            </Link>
 
             <p className="mt-3 text-center text-xs text-black/50">
-              Finalizacion de compra proximamente disponible.
+              Completa tus datos y elegi como recibir tu pedido.
             </p>
           </aside>
 

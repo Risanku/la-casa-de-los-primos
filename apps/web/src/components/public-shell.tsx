@@ -1,0 +1,65 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Instagram, Menu } from "lucide-react";
+import { CartButton } from "./cart-context";
+
+export default function PublicShell({
+  children,
+  whatsapp,
+  instagram
+}: {
+  children: React.ReactNode;
+  whatsapp: string;
+  instagram: string;
+}) {
+
+  const pathname = usePathname();
+
+  const isAdmin =
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/");
+
+  if (isAdmin) {
+    return <>{children}</>;
+  }
+
+  return (
+    <>
+        <header className="sticky top-0 z-50 border-b border-black/10 bg-[#f7f1df]/95 backdrop-blur">
+          <div className="container flex h-20 items-center justify-between">
+            <Link href="/" className="flex items-center gap-3">
+              <Image src="/images/logo.webp" alt="La Casa de los Primos" width={58} height={58} className="rounded-full" priority />
+              <span className="hidden leading-tight sm:block">
+                <strong className="block text-base">LA CASA DE LOS PRIMOS</strong>
+                <span className="text-[10px] uppercase tracking-[.22em] text-black/55">Hotel y guardería canina</span>
+              </span>
+            </Link>
+            <nav className="hidden items-center gap-6 text-sm font-bold lg:flex">
+              <Link href="/tienda">Tienda</Link>
+              <Link href="/#productos-destacados">Destacados</Link>
+              <Link href="/#servicios">Hotel y guardería</Link>
+              <Link href="/#nosotros">Nosotros</Link>
+              <Link href="/#contacto">Contacto</Link>
+            </nav>
+            <div className="flex items-center gap-1">
+              <Link aria-label="Instagram" href={instagram} className="rounded-full p-3 hover:bg-black/5"><Instagram size={20} /></Link>
+              <CartButton />
+              <button className="rounded-full p-3 lg:hidden" aria-label="Menú"><Menu /></button>
+            </div>
+          </div>
+        </header>
+        {children}
+        <footer className="bg-[#20220f] py-12 text-white/70">
+          <div className="container flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
+            <div className="flex items-center gap-3"><Image src="/images/logo.webp" alt="" width={52} height={52} className="rounded-full" /><div><strong className="block text-white">La Casa de los Primos</strong><span className="text-sm">Hotel y guardería canina</span></div></div>
+            <p className="text-sm">Zona Ruta Perimetral 102 y Belloni · Montevideo</p>
+          </div>
+        </footer>
+        <a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent("Hola, quiero consultar disponibilidad para mi perro.")}`} className="fixed bottom-5 right-5 z-50 rounded-full bg-[#25D366] px-5 py-4 font-black text-white shadow-xl">WhatsApp</a>
+
+    </>
+  );
+}
