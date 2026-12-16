@@ -9,31 +9,31 @@ const phone = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "59892188981";
 
 const slides = [
   {
+    image: "/images/birthday-large.webp",
+    alt: "Celebración canina en La Casa de los Primos",
+    badge: "Tienda online · Productos para ellos",
+    title: "Todo lo que necesitan, en un solo lugar",
+    text: "Alimentos, accesorios, juguetes y productos seleccionados para acompañarlos todos los días.",
+    action: "Comprar en la tienda",
+    href: "/tienda",
+  },
+  {
     image: "/images/hero-dogs.webp",
     alt: "Perros grandes compartiendo una jornada en La Casa de los Primos",
-    badge: "Montevideo · 5.000 m² para disfrutar",
-    title: "Hotel y guardería sin jaulas ni caniles",
-    text: "Un entorno amplio, seguro y familiar donde cada perro puede jugar, descansar y sentirse parte de la familia.",
+    badge: "Hotel canino · Montevideo",
+    title: "Una estadía libre, segura y en familia",
+    text: "Un entorno amplio y cuidado donde cada perro puede jugar, descansar y sentirse como en casa.",
     action: "Consultar disponibilidad",
-    href: `https://wa.me/${phone}?text=${encodeURIComponent("Hola, quiero consultar disponibilidad para mi perro.")}`,
+    href: `https://wa.me/${phone}?text=${encodeURIComponent("Hola, quiero consultar disponibilidad para el hotel canino.")}`,
   },
   {
     image: "/images/small-pool.webp",
     alt: "Perros chicos disfrutando la piscina",
-    badge: "Espacios pensados para cada tamaño",
-    title: "Cada grupo tiene su propio espacio",
+    badge: "Guardería · Espacios por tamaño",
+    title: "Diversión y cuidado durante todo el día",
     text: "Patios y habitaciones organizados para perros chicos y grandes, respetando sus ritmos y necesidades.",
-    action: "Conocer los servicios",
+    action: "Conocer la guardería",
     href: "#servicios",
-  },
-  {
-    image: "/images/birthday-large.webp",
-    alt: "Celebración de cumpleaños en La Casa de los Primos",
-    badge: "Tienda online",
-    title: "Favoritos para seguir disfrutando en casa",
-    text: "Muy pronto vas a poder encontrar productos, accesorios y opciones elegidas especialmente para ellos.",
-    action: "Ver la tienda",
-    href: "/tienda",
   },
 ];
 
@@ -62,7 +62,7 @@ export default function HomeCarousel() {
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}
       aria-roledescription="carrusel"
-      aria-label="Presentación de La Casa de los Primos"
+      aria-label="Tienda, hotel y guardería de La Casa de los Primos"
     >
       {slides.map((slide, index) => (
         <div
@@ -103,10 +103,10 @@ export default function HomeCarousel() {
                   </a>
                 )}
                 <Link
-                  href="/tienda"
+                  href={active === 0 ? "#productos-destacados" : "/tienda"}
                   className="button border border-white/35 bg-white/10 text-white backdrop-blur"
                 >
-                  Visitar la tienda
+                  {active === 0 ? "Ver destacados" : "Ir a la tienda"}
                 </Link>
               </div>
             </div>
