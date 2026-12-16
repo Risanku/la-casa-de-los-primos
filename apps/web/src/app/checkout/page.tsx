@@ -1,7 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import {
+  useState,
+  useRef,
+  useEffect,
+  type FormEvent
+} from "react";
 import {
   ArrowLeft,
   User,
@@ -9,7 +14,10 @@ import {
   Store,
   ShoppingBag,
   MapPin,
-  ShieldCheck
+  ShieldCheck,
+  CheckCircle2,
+  Loader2,
+  AlertCircle
 } from "lucide-react";
 
 import { useCart, money } from "../../components/cart-context";
@@ -19,8 +27,43 @@ import {
 } from "../../components/pricing";
 import { Landmark, CreditCard } from "lucide-react";
 
+const API_URL = (
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://localhost:4000/api"
+).replace(/\/$/, "");
+
+const CHECKOUT_ENABLED =
+  process.env.NEXT_PUBLIC_ENABLE_TRANSFER_CHECKOUT === "true";
+
+const ATTEMPT_KEY = "primos_checkout_attempt_v1";
+
+type Receipt = {
+  orderId: string;
+  orderNumber: number;
+  status: string;
+  paymentMethod: string;
+  subtotal: number;
+  discountAmount: number;
+  total: number;
+};
+
+type CheckoutPayload = {
+  checkoutKey: string;
+  expectedTotal: number;
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string;
+  notes: string;
+  deliveryMethod: "PICKUP";
+  paymentMethod: "TRANSFER";
+  items: {
+    productId: string;
+    quantity: number;
+  }[];
+};
+
 export default function CheckoutPage() {
-  const { cart, count, total, ready } = useCart();
+  const { cart, count, total, ready, clear } = useCart();
 
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
@@ -33,6 +76,51 @@ export default function CheckoutPage() {
   const [paymentMethod, setPaymentMethod] =
     useState<"TRANSFER" | "MERCADOPAGO">("MERCADOPAGO");
 
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [receipt, setReceipt] = useState<Receipt | null>(null);
+
+  const [pending, setPending] =
+    useState<CheckoutPayload | null>(null);
+
+  const [attemptReady, setAttemptReady] = useState(false);
+  const requestLock = useRef(false);
+
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(ATTEMPT_KEY);
+
+      if (saved) {
+        const attempt = JSON.parse(saved);
+
+        if (
+          attempt &&
+          typeof attempt.checkoutKey === "string" &&
+          Array.isArray(attempt.items)
+        ) {
+          setPending(attempt);
+          setCustomerName(attempt.customerName);
+          setCustomerPhone(attempt.customerPhone);
+          setCustomerEmail(attempt.customerEmail);
+          setNotes(attempt.notes);
+          setDeliveryMethod("PICKUP");
+          setPaymentMethod("TRANSFER");
+
+          setError(
+            "Hay un intento de compra pendiente. " +
+            "Reintentá para comprobar su resultado."
+          );
+        }
+      }
+    } catch {
+      setError(
+        "No se pudo recuperar el intento anterior."
+      );
+    } finally {
+      setAttemptReady(true);
+    }
+  }, []);
+
   const discount = paymentMethod==="TRANSFER"
     ? transferDiscount(total)
     : 0;
@@ -44,7 +132,225 @@ export default function CheckoutPage() {
   const inputClass =
     "mt-2 w-full rounded-xl border border-black/15 bg-[#fffbed] px-4 py-3 outline-none focus:border-[#77772f]";
 
-  if (!ready) {
+  const canSubmit =
+    CHECKOUT_ENABLED &&
+    attemptReady &&
+    !submitting &&
+    (
+      pending !== null ||
+      (
+        paymentMethod === "TRANSFER" &&
+        deliveryMethod === "PICKUP" &&
+        cart.length > 0
+      )
+    );
+
+  async function submitOrder(
+    event: FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+
+    if (requestLock.current || !canSubmit) return;
+
+    if (
+      !pending &&
+      (!customerName.trim() || !customerPhone.trim())
+    ) {
+      setError("Completá tu nombre y teléfono.");
+      return;
+    }
+
+    requestLock.current = true;
+    setSubmitting(true);
+    setError("");
+
+    try {
+      let payload = pending;
+
+      if (!payload) {
+        payload = {
+          checkoutKey: crypto.randomUUID(),
+          expectedTotal: finalTotal,
+          customerName: customerName.trim(),
+          customerPhone: customerPhone.trim(),
+          customerEmail: customerEmail.trim(),
+          notes: notes.trim(),
+          deliveryMethod: "PICKUP",
+          paymentMethod: "TRANSFER",
+          items: cart.map(product => ({
+            productId: product.id,
+            quantity: product.quantity
+          })).sort((a, b) =>
+            a.productId.localeCompare(b.productId)
+          )
+        };
+
+        // Guardar antes de enviar para recuperar
+        // el mismo intento si se recarga la pagina.
+        sessionStorage.setItem(
+          ATTEMPT_KEY,
+          JSON.stringify(payload)
+        );
+
+        setPending(payload);
+      }
+
+      const response = await fetch(
+        `${API_URL}/checkout`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(20000)
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        const message = Array.isArray(result.message)
+          ? result.message.join(". ")
+          : result.message ||
+            "No se pudo confirmar el pedido.";
+
+        // Errores definitivos de validacion:
+        // permiten corregir los datos y volver a intentar.
+        const definitive =
+          response.status === 400 ||
+          (
+            response.status === 409 &&
+            typeof message === "string" &&
+            (
+              message.startsWith("Los precios cambiaron") ||
+              message.startsWith("Stock insuficiente")
+            )
+          );
+
+        if (definitive) {
+          sessionStorage.removeItem(ATTEMPT_KEY);
+          setPending(null);
+        }
+
+        throw new Error(message);
+      }
+
+      if (
+        typeof result.orderId !== "string" ||
+        !Number.isInteger(result.orderNumber) ||
+        !Number.isFinite(result.total) ||
+        result.paymentMethod !== "TRANSFER" ||
+        Math.round(result.total * 100) !==
+          Math.round(payload.expectedTotal * 100)
+      ) {
+        throw new Error(
+          "No se pudo verificar la confirmación. Reintentá."
+        );
+      }
+
+      setReceipt(result);
+      setPending(null);
+      sessionStorage.removeItem(ATTEMPT_KEY);
+      clear();
+
+    } catch (err) {
+      if (
+        err instanceof Error &&
+        (
+          err.name === "TimeoutError" ||
+          err.name === "AbortError" ||
+          err instanceof TypeError
+        )
+      ) {
+        setError(
+          "No pudimos comprobar el resultado del pedido. " +
+          "Reintentá sin modificar la compra."
+        );
+      } else {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Ocurrió un error inesperado."
+        );
+      }
+    } finally {
+      requestLock.current = false;
+      setSubmitting(false);
+    }
+  }
+
+  // Mostrar confirmacion antes de comprobar
+  // si el carrito esta vacio.
+  if (receipt) {
+    return (
+      <main className="public-checkout container min-h-[65vh] py-12">
+        <div className="mx-auto max-w-xl rounded-[2rem] bg-white p-6 text-center shadow-soft md:p-10">
+
+          <CheckCircle2
+            size={64}
+            className="mx-auto text-[#77772f]"
+          />
+
+          <h1 className="display mt-5 text-4xl font-bold">
+            ¡Pedido recibido!
+          </h1>
+
+          <p className="mt-3 text-black/60">
+            Gracias por comprar en La Casa de los Primos.
+          </p>
+
+          <div className="mt-6 rounded-2xl bg-[#f7f1df] p-5">
+            <p className="text-sm text-black/60">
+              Número de pedido
+            </p>
+            <strong className="mt-2 block text-3xl text-[#77772f]">
+              #{receipt.orderNumber}
+            </strong>
+          </div>
+
+          <div className="mt-6 space-y-3 text-left">
+            <div className="flex justify-between gap-3">
+              <span>Subtotal</span>
+              <strong>{money(receipt.subtotal)}</strong>
+            </div>
+
+            <div className="flex justify-between gap-3 text-[#77772f]">
+              <span>Descuento (10%)</span>
+              <strong>- {money(receipt.discountAmount)}</strong>
+            </div>
+
+            <div className="flex justify-between gap-3 border-t pt-4 text-xl font-black">
+              <span>Total</span>
+              <span>{money(receipt.total)}</span>
+            </div>
+          </div>
+
+          <div className="mt-6 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+            <strong>
+              {receipt.status === "PENDING_PAYMENT"
+                ? "Pendiente de pago"
+                : "Estado: " + receipt.status}
+            </strong>
+            <p className="mt-2">
+              Pedido de prueba por transferencia bancaria.
+              No realices ningún pago todavía.
+            </p>
+          </div>
+
+          <Link
+            href="/tienda"
+            className="button mt-6 w-full bg-[#77772f] text-white"
+          >
+            Volver a la tienda
+          </Link>
+
+        </div>
+      </main>
+    );
+  }
+
+  if (!ready || !attemptReady) {
     return (
       <main className="public-checkout container py-20">
         Cargando compra...
@@ -52,7 +358,7 @@ export default function CheckoutPage() {
     );
   }
 
-  if (!cart.length) {
+  if (!cart.length && !pending) {
     return (
       <main className="public-checkout container min-h-[65vh] py-20 text-center">
         <ShoppingBag
@@ -91,11 +397,14 @@ export default function CheckoutPage() {
       </p>
 
       <form
-        onSubmit={e=>e.preventDefault()}
+        onSubmit={submitOrder}
         className="checkout-layout mt-10 grid items-start gap-8 lg:grid-cols-[1fr_380px]"
       >
 
-        <div className="checkout-fields space-y-6">
+        <fieldset
+          disabled={submitting || pending !== null}
+          className="checkout-fields min-w-0 space-y-6"
+        >
 
           <section className="checkout-section rounded-[2rem] bg-white p-6 shadow-soft md:p-8">
 
@@ -111,6 +420,7 @@ export default function CheckoutPage() {
                 <input
                   required
                   autoComplete="name"
+                  maxLength={150}
                   value={customerName}
                   onChange={e=>setCustomerName(e.target.value)}
                   placeholder="Nombre completo"
@@ -124,6 +434,7 @@ export default function CheckoutPage() {
                   required
                   type="tel"
                   autoComplete="tel"
+                  maxLength={40}
                   value={customerPhone}
                   onChange={e=>setCustomerPhone(e.target.value)}
                   placeholder="099 123 456"
@@ -136,6 +447,7 @@ export default function CheckoutPage() {
                 <input
                   type="email"
                   autoComplete="email"
+                  maxLength={254}
                   value={customerEmail}
                   onChange={e=>setCustomerEmail(e.target.value)}
                   placeholder="correo@ejemplo.com"
@@ -229,6 +541,7 @@ export default function CheckoutPage() {
               Observaciones
               <textarea
                 rows={3}
+                maxLength={1000}
                 value={notes}
                 onChange={e=>setNotes(e.target.value)}
                 placeholder="Indicaciones adicionales para tu pedido..."
@@ -312,7 +625,7 @@ export default function CheckoutPage() {
 
           </section>
 
-        </div>
+        </fieldset>
 
         <aside className="checkout-summary rounded-[2rem] bg-white p-7 shadow-soft lg:sticky lg:top-28">
 
@@ -395,19 +708,56 @@ export default function CheckoutPage() {
 
           </div>
 
+          {pending && (
+            <div className="mt-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+              <strong>Intento de compra pendiente</strong>
+              <p className="mt-2">
+                Importe del intento: {money(pending.expectedTotal)}.
+                Reintentá para recuperar su resultado sin duplicarlo.
+              </p>
+            </div>
+          )}
+
+          {error && (
+            <div
+              role="alert"
+              className="mt-5 flex items-start gap-2 rounded-xl bg-red-50 p-4 text-sm text-red-700"
+            >
+              <AlertCircle size={20} className="shrink-0"/>
+              <span>{error}</span>
+            </div>
+          )}
+
           <button
             type="submit"
-            disabled
-            className="button mt-6 w-full bg-[#77772f] text-white disabled:opacity-50"
+            disabled={!canSubmit}
+            className="button mt-6 w-full bg-[#77772f] text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {paymentMethod==="TRANSFER"
-              ? "Confirmar pedido"
-              : "Pagar con Mercado Pago"}
+            {submitting ? (
+              <>
+                <Loader2 size={18} className="animate-spin"/>
+                Confirmando...
+              </>
+            ) : pending ? (
+              "Reintentar confirmación"
+            ) : paymentMethod === "TRANSFER" ? (
+              "Confirmar pedido"
+            ) : (
+              "Pagar con Mercado Pago"
+            )}
           </button>
 
-          <div className="mt-4 flex items-center justify-center gap-2 text-xs text-black/50">
-            <ShieldCheck size={16}/>
-            Pago todavía no habilitado
+          <div className="mt-4 flex items-center justify-center gap-2 text-center text-xs text-black/50">
+            <ShieldCheck size={16} className="shrink-0"/>
+            {!CHECKOUT_ENABLED
+              ? "Compra todavía no habilitada"
+              : pending
+                ? "Reintento seguro del pedido anterior"
+                : deliveryMethod === "DELIVERY"
+                  ? "Envíos próximamente disponibles"
+                  : paymentMethod === "MERCADOPAGO"
+                    ? "Mercado Pago próximamente disponible"
+                    : "Modo de prueba: no realizar pagos reales"}
           </div>
 
         </aside>
