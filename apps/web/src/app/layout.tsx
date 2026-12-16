@@ -5,8 +5,8 @@ import { Instagram, Menu, ShoppingBag } from "lucide-react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "La Casa de los Primos | Hotel y guardería canina",
-  description: "Hotel y guardería canina sin jaulas ni caniles, en un entorno amplio y familiar en Montevideo.",
+  title: "La Casa de los Primos | Tienda, hotel y guardería canina",
+  description: "Tienda de productos para perros, hotel y guardería canina en un entorno amplio y familiar en Montevideo.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -24,10 +24,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               </span>
             </Link>
             <nav className="hidden items-center gap-6 text-sm font-bold lg:flex">
-              <Link href="/#servicios">Servicios</Link>
-              <Link href="/#nosotros">Nosotros</Link>
-              <Link href="/#tarifas">Tarifas</Link>
               <Link href="/tienda">Tienda</Link>
+              <Link href="/#productos-destacados">Destacados</Link>
+              <Link href="/#servicios">Hotel y guardería</Link>
+              <Link href="/#nosotros">Nosotros</Link>
               <Link href="/#contacto">Contacto</Link>
             </nav>
             <div className="flex items-center gap-1">
