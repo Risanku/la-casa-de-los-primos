@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Bone, Check, Clock3, Heart, Home, MapPin, ShieldCheck, Sparkles, Trees } from "lucide-react";
+import HomeCarousel from "../components/home-carousel";
+import { ArrowRight, Bone, Check, Clock3, Heart, Home, ShieldCheck, Sparkles, Trees } from "lucide-react";
 
 const phone = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "59899000000";
 const wa = (message: string) => `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
@@ -17,21 +18,7 @@ const gallery = [
 export default function HomePage() {
   return (
     <main>
-      <section className="relative isolate min-h-[760px] overflow-hidden bg-[#303216] text-[#fffbed]">
-        <Image src="/images/hero-dogs.webp" alt="Perros grandes compartiendo una jornada en La Casa de los Primos" fill priority className="object-cover object-center" sizes="100vw" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#252711]/95 via-[#303216]/72 to-[#303216]/10" />
-        <div className="container relative flex min-h-[760px] items-center py-24">
-          <div className="max-w-3xl">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/15 px-4 py-2 text-sm font-bold backdrop-blur"><MapPin size={16} /> Montevideo · 5.000 m² para disfrutar</span>
-            <h1 className="display mt-7 text-6xl font-bold leading-[.94] md:text-8xl">Donde cada perro se siente parte de la familia.</h1>
-            <p className="mt-7 max-w-2xl text-lg leading-8 text-white/85 md:text-xl">Hotel y guardería canina en un entorno amplio, seguro y familiar. Sin jaulas ni caniles, con espacios adaptados para perros chicos y grandes.</p>
-            <div className="mt-9 flex flex-wrap gap-3">
-              <a href={wa("Hola, quiero consultar disponibilidad para mi perro.")} className="button bg-[#fffbed] text-[#303216]">Consultar disponibilidad <ArrowRight size={18} /></a>
-              <Link href="/tienda" className="button border border-white/35 bg-white/10 text-white backdrop-blur">Visitar la tienda</Link>
-            </div>
-          </div>
-        </div>
-      </section>
+      <HomeCarousel />
 
       <section className="border-b border-black/10 bg-white">
         <div className="container grid gap-7 py-8 sm:grid-cols-2 lg:grid-cols-4">
