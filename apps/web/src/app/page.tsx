@@ -1,6 +1,6 @@
 import Image from "next/image";
-import Link from "next/link";
 import HomeCarousel from "../components/home-carousel";
+import FeaturedProductsCarousel from "../components/featured-products-carousel";
 import { ArrowRight, Bone, Check, Clock3, Heart, Home, ShieldCheck, Sparkles, Trees } from "lucide-react";
 
 const phone = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "59899000000";
@@ -19,6 +19,7 @@ export default function HomePage() {
   return (
     <main>
       <HomeCarousel />
+      <FeaturedProductsCarousel />
 
       <section className="border-b border-black/10 bg-white">
         <div className="container grid gap-7 py-8 sm:grid-cols-2 lg:grid-cols-4">
@@ -79,8 +80,6 @@ export default function HomePage() {
         ].map((rate) => <article key={rate.name} className="rounded-[2rem] bg-white p-8 shadow-soft"><h3 className="text-xl font-black">{rate.name}</h3><strong className="display mt-5 block text-5xl text-[#77772f]">{rate.price}</strong><span className="mt-1 block text-sm font-bold uppercase tracking-wider text-black/45">{rate.unit}</span><p className="mt-6 min-h-24 leading-7 text-black/60">{rate.detail}</p><a href={wa(rate.message)} className="button mt-5 w-full bg-[#77772f] text-white">Consultar</a></article>)}</div>
         <div className="mx-auto mt-6 flex max-w-5xl flex-col justify-between gap-4 rounded-2xl border border-black/10 bg-white/60 p-5 text-sm text-black/60 sm:flex-row sm:items-center"><span className="flex items-center gap-2"><Clock3 size={18} /> No se reciben ni entregan perros después de las 19:00.</span><span>Traslados adicionales según zona: $200 por trayecto.</span></div>
       </section>
-
-      <section className="container pb-24"><div className="rounded-[3rem] bg-[#ded1ae] p-10 md:p-16"><div className="flex flex-col justify-between gap-8 md:flex-row md:items-end"><div><span className="eyebrow">Tienda online</span><h2 className="display mt-3 text-5xl font-bold">Elegidos para ellos</h2><p className="mt-4 max-w-xl leading-7 text-black/60">Productos, accesorios y favoritos para acompañar su vida en casa.</p></div><Link href="/tienda" className="button bg-[#303216] text-white">Ver productos <ArrowRight size={18} /></Link></div></div></section>
 
       <section id="contacto" className="container pb-24"><div className="rounded-[3rem] bg-white p-10 text-center shadow-soft md:p-20"><h2 className="display text-5xl font-bold">¿Querés que sea parte de la familia?</h2><p className="mx-auto mt-5 max-w-xl text-lg leading-8 text-black/60">Contanos sobre tu perro y las fechas que necesitás. Te respondemos por WhatsApp para coordinar disponibilidad y adaptación.</p><a href={wa("Hola, quiero contarles sobre mi perro y consultar disponibilidad.")} className="button mt-8 bg-[#77772f] text-white">Hablar por WhatsApp <ArrowRight size={18} /></a></div></section>
     </main>
