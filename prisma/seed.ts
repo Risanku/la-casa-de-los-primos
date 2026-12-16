@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { hash } from "bcryptjs";
 
 const prisma = new PrismaClient();
 
@@ -11,6 +12,20 @@ async function main() {
 
   for (const product of products) {
     await prisma.product.upsert({ where: { slug: product.slug }, update: product, create: product });
+  }
+
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD;
+  if (email && password) {
+    const passwordHash = await hash(password, 12);
+    await prisma.user.upsert({
+      where: { email },
+      update: { name: process.env.ADMIN_NAME || "Administración", passwordHash },
+      create: { name: process.env.ADMIN_NAME || "Administración", email, passwordHash },
+    });
+    console.log(`Administrador creado o actualizado: ${email}`);
+  } else {
+    console.log("Administrador no creado: configurá ADMIN_EMAIL y ADMIN_PASSWORD en .env");
   }
 }
 
