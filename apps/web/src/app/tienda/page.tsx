@@ -1,52 +1,63 @@
 "use client";
-import { ShoppingBag } from "lucide-react";
+
+import { ShoppingBag, Search } from "lucide-react";
 import Link from "next/link";
+import { useMemo, useState } from "react";
 import { useCart } from "../../components/cart-context";
-import {
-  publicPrice,
-  transferPrice,
-  formatPrice
-} from "../../components/pricing";
-import { useEffect, useState } from "react";
+import { CatalogCard, groupProducts, useCatalog } from "../../components/catalog-card";
 
-type Product = { id:string; name:string; description:string; imageUrl?:string|null; price:number; stock:number };
+const normalize = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-const apiUrl=process.env.NEXT_PUBLIC_API_URL||"http://localhost:4000/api";
+export default function StorePage() {
+  const { count } = useCart();
+  const { products, loading, error } = useCatalog();
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("");
+  const [brand, setBrand] = useState("");
+  const groups = useMemo(() => groupProducts(products), [products]);
+  const categories = [...new Set(groups.map(g => g.category))].sort((a,b) => a.localeCompare(b,"es"));
+  const brands = [...new Set(groups.map(g => g.brand).filter(Boolean))].sort((a,b) => a.localeCompare(b,"es"));
+  const query = normalize(search.trim());
+  const visible = groups.filter(g =>
+    (!category || g.category === category) &&
+    (!brand || g.brand === brand) &&
+    (!query || normalize([g.name, g.brand, g.category, ...g.variants.flatMap(p => [p.name,p.sku,p.size,p.color])].filter(Boolean).join(" ")).includes(query))
+  );
 
-export default function StorePage(){
-  const { cart, add, count } = useCart();
-  const [products,setProducts]=useState<Product[]>([]);
-  const [loading,setLoading]=useState(true);
-  const [error,setError]=useState(false);
-
-  useEffect(()=>{
-    const controller = new AbortController();
-    fetch(`${apiUrl}/products`, {signal:controller.signal})
-      .then(r=>{
-        if(!r.ok) throw new Error("Error de catalogo");
-        return r.json();
-      })
-      .then(data=>setProducts(data.map(
-        (p:Product)=>({...p,price:Number(p.price)})
-      )))
-      .catch(e=>{
-        if(e.name!=="AbortError") setError(true);
-      })
-      .finally(()=>setLoading(false));
-    return ()=>controller.abort();
-  },[]);
-
-  return <main className="container py-16 public-store"><div className="store-heading flex items-end justify-between gap-4"><div><span className="font-black uppercase tracking-[.2em] text-[#77772f]">Tienda</span><h1 className="display mt-3 text-6xl font-bold">Para consentirlos</h1></div><Link href="/carrito" className="button bg-[#303216] text-white"><ShoppingBag size={19}/> Carrito ({count})</Link></div>
-  {error?<p className="mt-12 text-red-700">No se pudo cargar el catalogo.</p>:loading?<p className="mt-12 text-black/50">Cargando productos...</p>:<div className="product-grid mt-12 grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">{products.map(p=><article key={p.id} className="product-card overflow-hidden rounded-[2rem] bg-white shadow-soft"><div className="product-image relative grid aspect-square place-items-center overflow-hidden bg-[#ded1ae] text-7xl">{p.imageUrl?<img src={p.imageUrl} alt={p.name} className="h-full w-full object-cover"/>:"🐾"}</div><div className="product-content p-7"><h2 className="text-2xl font-black">{p.name}</h2><p className="product-description mt-2 min-h-12 text-black/55">{p.description}</p><div className="product-actions mt-6 flex flex-wrap items-center justify-between gap-4"><div className="min-w-0">
-      <strong className="block text-2xl text-[#77772f]">
-        {formatPrice(publicPrice(p.price))}
-      </strong>
-      <span className="mt-1 block text-xs font-bold text-[#77772f]">
-        10% OFF con transferencia
-      </span>
-      <span className="mt-1 block text-sm text-black/65">
-        Pagás <b>{formatPrice(transferPrice(publicPrice(p.price)))}</b>
-      </span>
-    </div><button onClick={()=>add(p)} disabled={p.stock<=0 || (cart.find(x=>x.id===p.id)?.quantity ?? 0)>=p.stock} className="button bg-[#77772f] text-white disabled:opacity-40">{p.stock<=0?"Sin stock":(cart.find(x=>x.id===p.id)?.quantity ?? 0)>=p.stock?"Stock maximo":"Agregar"}</button></div></div></article>)}</div>}
+  return <main className="container public-store py-12 sm:py-16">
+    <div className="store-heading flex items-end justify-between gap-4">
+      <div><span className="eyebrow">Tienda</span><h1 className="display mt-2 text-5xl font-bold sm:text-6xl">Para consentirlos</h1></div>
+      <Link href="/carrito" className="button bg-[#303216] text-white"><ShoppingBag size={19}/> Carrito ({count})</Link>
+    </div>
+    <div className="mt-6 rounded-2xl border border-black/10 bg-white p-3 sm:p-5">
+      <div className="grid gap-3 sm:grid-cols-[1fr_200px]">
+        <label className="flex min-w-0 items-center gap-2 rounded-xl border border-black/15 px-3 py-2.5">
+          <Search size={19} className="shrink-0 text-[#77772f]"/>
+          <input aria-label="Buscar productos" placeholder="Buscar productos..." value={search} onChange={e => setSearch(e.target.value)} className="w-full min-w-0 bg-transparent text-sm outline-none"/>
+        </label>
+        <select aria-label="Filtrar por marca" value={brand} onChange={e => setBrand(e.target.value)} className="w-full rounded-xl border border-black/15 bg-white px-3 py-2.5 text-sm">
+          <option value="">Todas las marcas</option>
+          {brands.map(b => <option key={b}>{b}</option>)}
+        </select>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2" aria-label="Categorías">
+        {["", ...categories].map(c => <button key={c || "all"} aria-pressed={category === c}
+          onClick={() => setCategory(c)} type="button"
+          className={"rounded-full px-3 py-2 text-xs font-bold sm:px-4 sm:text-sm " + (category === c ? "bg-[#303216] text-white" : "bg-[#f3efe3] text-[#303216]")}>
+          {c || "Todos"}
+        </button>)}
+      </div>
+    </div>
+    {error ? <p className="mt-6 text-red-700">No se pudo cargar el catálogo.</p> :
+      loading ? <p className="mt-6 text-black/55">Cargando productos…</p> :
+      <>
+        <div className="mt-5 flex items-center justify-between gap-3 text-sm text-black/60">
+          <span>{visible.length} productos</span>
+          {(category || brand || search) && <button type="button" className="font-bold text-[#77772f]" onClick={() => {setCategory("");setBrand("");setSearch("");}}>Limpiar filtros</button>}
+        </div>
+        {visible.length ? <div className="product-grid mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 xl:grid-cols-4">
+          {visible.map(group => <CatalogCard key={group.id} group={group}/>)}
+        </div> : <p className="mt-6 rounded-2xl bg-white p-6 text-center text-black/60">No encontramos productos con esos filtros.</p>}
+      </>}
   </main>;
 }

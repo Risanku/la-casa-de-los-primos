@@ -627,3 +627,85 @@ body { margin:0; background:var(--cream); color:var(--ink); font-family:Arial, H
     margin-top: 16px;
   }
 }
+
+
+/* =====================================================
+   ANIMACION SUAVE DE PRODUCTOS DESTACADOS
+   ===================================================== */
+
+.public-featured {
+    overflow-x: clip;
+}
+
+.featured-catalog-motion[data-motion] {
+    will-change: transform, opacity;
+    pointer-events: none;
+}
+
+.featured-catalog-motion[data-motion="out-next"] {
+    animation: featured-out-next 170ms ease-in both;
+}
+
+.featured-catalog-motion[data-motion="in-next"] {
+    animation: featured-in-next 340ms
+        cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.featured-catalog-motion[data-motion="out-prev"] {
+    animation: featured-out-prev 170ms ease-in both;
+}
+
+.featured-catalog-motion[data-motion="in-prev"] {
+    animation: featured-in-prev 340ms
+        cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes featured-out-next {
+    from {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    to {
+        opacity: 0.15;
+        transform: translateX(-24px);
+    }
+}
+
+@keyframes featured-in-next {
+    from {
+        opacity: 0.15;
+        transform: translateX(24px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes featured-out-prev {
+    from {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    to {
+        opacity: 0.15;
+        transform: translateX(24px);
+    }
+}
+
+@keyframes featured-in-prev {
+    from {
+        opacity: 0.15;
+        transform: translateX(-24px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .featured-catalog-motion[data-motion] {
+        animation-duration: 1ms !important;
+    }
+}

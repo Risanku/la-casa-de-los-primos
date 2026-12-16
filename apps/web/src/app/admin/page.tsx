@@ -12,9 +12,12 @@ import {
 } from "../../components/pricing";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
-type Product = { id: string; name: string; description?: string | null; imageUrl?: string | null; price: string | number; stock: number; active: boolean; featured: boolean };
-type ProductForm = { name: string; description: string; price: string; stock: string; active: boolean; featured: boolean };
-const emptyForm: ProductForm = { name: "", description: "", price: "", stock: "0", active: true, featured: false };
+type Product = { id: string; name: string; description?: string | null; imageUrl?: string | null; price: string | number; stock: number; active: boolean; featured: boolean; sku?: string | null; size?: string | null; color?: string | null; cost?: string | number | null;
+  group?: { name: string; brand: {name:string}; category: {name:string} } | null };
+type ProductForm = { name: string; description: string; price: string; stock: string; active: boolean; featured: boolean;
+  sku: string; size: string; color: string; cost: string; categoryName: string; brandName: string };
+const emptyForm: ProductForm = { name: "", description: "", price: "", stock: "0", active: true, featured: false,
+  sku: "", size: "", color: "", cost: "", categoryName: "", brandName: "" };
 
 
 export default function AdminPage() {
@@ -22,6 +25,8 @@ export default function AdminPage() {
   const [token, setToken] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
+  const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [form, setForm] = useState<ProductForm>(emptyForm);
@@ -88,7 +93,10 @@ export default function AdminPage() {
   const openNew = () => { setEditing(null); setForm(emptyForm); setImage(null); setError(""); setModal(true); };
   const openEdit = (product: Product) => {
     setEditing(product);
-    setForm({ name: product.name, description: product.description || "", price: String(product.price), stock: String(product.stock), active: product.active, featured: product.featured });
+    setForm({ name: product.group?.name || product.name, description: product.description || "", price: String(product.price), stock: String(product.stock), active: product.active, featured: product.featured,
+      sku: product.sku || "", size: product.size || "", color: product.color || "",
+      cost: product.cost == null ? "" : String(product.cost),
+      categoryName: product.group?.category.name || "", brandName: product.group?.brand.name || "" });
     setImage(null); setError(""); setModal(true);
   };
 
@@ -105,7 +113,10 @@ export default function AdminPage() {
     try {
       const product = await api(editing ? `/products/admin/${editing.id}` : "/products/admin", {
         method: editing ? "PATCH" : "POST",
-        body: JSON.stringify({ ...form, price: Number(form.price), stock: Number(form.stock) }),
+        body: JSON.stringify({ ...form,
+          groupName: form.categoryName.trim() || form.brandName.trim() ? form.name : null,
+          price: Number(form.price), stock: Number(form.stock),
+          cost: form.cost.trim() === "" ? null : Number(form.cost) }),
       });
       if (image) {
         const upload = new window.FormData();
@@ -122,6 +133,14 @@ export default function AdminPage() {
     featured: products.filter((product) => product.featured && product.active).length,
     low: products.filter((product) => product.active && product.stock <= 5).length,
   }), [products]);
+
+  const categories = [...new Set(products.map(p => p.group?.category.name || "").filter(Boolean))].sort();
+  const brands = [...new Set(products.map(p => p.group?.brand.name || "").filter(Boolean))].sort();
+  const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const visibleProducts = products.filter(p =>
+    (!categoryFilter || p.group?.category.name === categoryFilter) &&
+    normalize([p.name,p.sku,p.size,p.color,p.group?.name,p.group?.brand.name,p.group?.category.name].filter(Boolean).join(" ")).includes(normalize(search.trim()))
+  );
 
   if (!ready) return null;
   if (!token) return <main className="grid min-h-[75vh] place-items-center bg-[#f2efe5] px-5 py-12"><form onSubmit={login} className="w-full max-w-md rounded-[2rem] bg-white p-8 shadow-soft"><span className="eyebrow">Administración</span><h1 className="display mt-3 text-4xl font-bold">Ingresar al panel</h1><p className="mt-3 text-black/55">Acceso exclusivo para gestionar la tienda.</p>{error && <p className="mt-5 rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}<label className="mt-7 block text-sm font-bold">Correo</label><input value={email} onChange={(event) => setEmail(event.target.value)} type="email" required className="mt-2 w-full rounded-xl border border-black/15 px-4 py-3" /><label className="mt-5 block text-sm font-bold">Contraseña</label><input value={password} onChange={(event) => setPassword(event.target.value)} type="password" required className="mt-2 w-full rounded-xl border border-black/15 px-4 py-3" /><button className="button mt-7 w-full bg-[#303216] text-white">Iniciar sesión</button></form></main>;
@@ -152,9 +171,19 @@ export default function AdminPage() {
     <div className="flex flex-wrap items-end justify-between gap-5"><div><span className="eyebrow">Administración</span><h1 className="display mt-2 text-5xl font-bold">Productos</h1></div><div className="flex gap-2"><button onClick={openNew} className="button bg-[#303216] text-white"><PackagePlus size={18}/> Nuevo producto</button></div></div>
     {error && !modal && <p className="mt-6 rounded-xl bg-red-50 p-3 font-bold text-red-700">{error}</p>}
     <div className="mt-10 grid gap-5 md:grid-cols-3"><Metric label="Productos activos" value={metrics.active}/><Metric label="Productos destacados" value={metrics.featured}/><Metric label="Stock bajo (5 o menos)" value={metrics.low}/></div>
-    <section className="mt-8 overflow-hidden rounded-3xl bg-white"><div className="border-b p-6"><h2 className="text-2xl font-black">Catálogo</h2></div><div className="overflow-x-auto"><table className="w-full text-left"><thead className="bg-black/[.03] text-xs uppercase tracking-wider text-black/45"><tr><th className="p-5">Producto</th><th className="p-5">Precio base</th>
+    <section className="mt-8 overflow-hidden rounded-3xl bg-white"><div className="border-b p-6"><h2 className="text-2xl font-black">Catálogo</h2>
+    <div className="mt-4 flex flex-wrap items-center gap-3">
+      <input aria-label="Buscar referencia" placeholder="Buscar nombre, SKU, talle o marca…" value={search} onChange={e => setSearch(e.target.value)} className="min-w-0 flex-1 rounded-xl border border-black/15 px-3 py-2 text-sm"/>
+      <select aria-label="Categoría" value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)} className="rounded-xl border border-black/15 bg-white px-3 py-2 text-sm">
+        <option value="">Todas las categorías</option>{categories.map(c => <option key={c}>{c}</option>)}
+      </select>
+      <span className="text-sm text-black/55">{visibleProducts.length} referencias</span>
+    </div></div><div className="overflow-x-auto"><table className="w-full text-left"><thead className="bg-black/[.03] text-xs uppercase tracking-wider text-black/45"><tr><th className="p-5">Producto / variante</th><th className="p-5">Costo</th><th className="p-5">Precio base</th>
     <th className="p-5">Publicado (+13%)</th>
-    <th className="p-5">Transferencia (-10%)</th><th className="p-5">Stock</th><th className="p-5">Estado</th><th className="p-5">Destacado</th><th className="p-5"></th></tr></thead><tbody>{products.map((product) => <tr key={product.id} className="border-t"><td className="p-5"><div className="flex items-center gap-3">{product.imageUrl ? <img src={product.imageUrl} alt="" className="size-12 rounded-xl object-cover"/> : <div className="grid size-12 place-items-center rounded-xl bg-[#ded1ae]"><ImagePlus size={20}/></div>}<strong>{product.name}</strong></div></td><td className="whitespace-nowrap p-5">
+    <th className="p-5">Transferencia (-10%)</th><th className="p-5">Stock</th><th className="p-5">Estado</th><th className="p-5">Destacado</th><th className="p-5"></th></tr></thead><tbody>{visibleProducts.map((product) => <tr key={product.id} className="border-t"><td className="p-5"><div className="flex items-center gap-3">{product.imageUrl ? <img src={product.imageUrl} alt="" className="size-12 rounded-xl object-cover"/> : <div className="grid size-12 place-items-center rounded-xl bg-[#ded1ae]"><ImagePlus size={20}/></div>}<div className="min-w-[160px]"><strong>{product.name}</strong>
+    <span className="block text-xs text-black/55">{[product.group?.brand.name, product.group?.category.name].filter(Boolean).join(" · ")}</span>
+    {product.sku && <span className="block text-xs font-mono text-black/60">SKU: {product.sku}</span>}
+    </div></div></td><td className="whitespace-nowrap p-5">{product.cost == null ? "—" : formatPrice(Number(product.cost))}</td><td className="whitespace-nowrap p-5">
       {formatPrice(Number(product.price))}
     </td>
 
@@ -164,9 +193,16 @@ export default function AdminPage() {
 
     <td className="whitespace-nowrap p-5 font-black text-[#77772f]">
       {formatPrice(transferPrice(publicPrice(product.price)))}
-    </td><td className="p-5">{product.stock}</td><td className="p-5"><span className={`rounded-full px-3 py-1 text-sm font-bold ${product.active ? "bg-green-100 text-green-800" : "bg-black/10 text-black/50"}`}>{product.active ? "Activo" : "Oculto"}</span></td><td className="p-5">{product.featured ? "Sí" : "No"}</td><td className="p-5 text-right"><button onClick={() => openEdit(product)} className="inline-flex items-center gap-2 font-bold text-[#77772f]"><Pencil size={16}/> Editar</button></td></tr>)}</tbody></table>{!products.length && <p className="p-8 text-center text-black/50">No hay productos cargados.</p>}</div></section>
+    </td><td className="p-5">{product.stock}</td><td className="p-5"><span className={`rounded-full px-3 py-1 text-sm font-bold ${product.active ? "bg-green-100 text-green-800" : "bg-black/10 text-black/50"}`}>{product.active ? "Activo" : "Oculto"}</span></td><td className="p-5">{product.featured ? "Sí" : "No"}</td><td className="p-5 text-right"><button onClick={() => openEdit(product)} className="inline-flex items-center gap-2 font-bold text-[#77772f]"><Pencil size={16}/> Editar</button></td></tr>)}</tbody></table>{!visibleProducts.length && <p className="p-8 text-center text-black/50">No hay referencias que coincidan.</p>}</div></section>
   </div>
-  {modal && <div className="fixed inset-0 z-[70] grid place-items-center overflow-y-auto bg-black/50 p-4"><form onSubmit={save} className="my-8 w-full max-w-2xl rounded-[2rem] bg-[#fffbed] p-7 shadow-2xl"><div className="flex items-center justify-between"><h2 className="text-3xl font-black">{editing ? "Editar producto" : "Nuevo producto"}</h2><button type="button" onClick={() => setModal(false)} className="rounded-full p-2 hover:bg-black/5"><X/></button></div>{error && <p className="mt-5 rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}<div className="mt-6 grid gap-5 sm:grid-cols-2"><Field label="Nombre"><input required value={form.name} onChange={(event) => setForm({...form,name:event.target.value})} className="input"/></Field><Field label="Precio base ($)">
+  {modal && <div className="fixed inset-0 z-[70] grid place-items-center overflow-y-auto bg-black/50 p-4"><form onSubmit={save} className="my-4 max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-[2rem] bg-[#fffbed] p-5 shadow-2xl sm:p-7"><div className="flex items-center justify-between"><h2 className="text-3xl font-black">{editing ? "Editar producto" : "Nuevo producto"}</h2><button type="button" onClick={() => setModal(false)} className="rounded-full p-2 hover:bg-black/5"><X/></button></div>{error && <p className="mt-5 rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}<div className="mt-6 grid gap-5 sm:grid-cols-2"><Field label="Nombre del producto"><input required value={form.name} onChange={(event) => setForm({...form,name:event.target.value})} className="input"/></Field>
+    <Field label="Código SKU"><input value={form.sku} onChange={e => setForm({...form,sku:e.target.value})} className="input"/></Field>
+    <Field label="Categoría"><input list="catalog-categories" value={form.categoryName} onChange={e => setForm({...form,categoryName:e.target.value})} className="input"/><datalist id="catalog-categories">{categories.map(c=><option key={c} value={c}/>)}</datalist></Field>
+    <Field label="Marca"><input list="catalog-brands" value={form.brandName} onChange={e => setForm({...form,brandName:e.target.value})} className="input"/><datalist id="catalog-brands">{brands.map(b=><option key={b} value={b}/>)}</datalist></Field>
+    <Field label="Talle / presentación"><input value={form.size} onChange={e => setForm({...form,size:e.target.value})} className="input"/></Field>
+    <Field label="Color / diseño"><input value={form.color} onChange={e => setForm({...form,color:e.target.value})} className="input"/></Field>
+    <Field label="Costo unitario ($)"><input type="number" min="0" step="0.01" value={form.cost} onChange={e => setForm({...form,cost:e.target.value})} className="input"/></Field>
+    <p className="self-center text-xs text-black/55">Para agregar una variante, usá el mismo nombre, categoría y marca, y un SKU distinto. Editar esos datos mueve solo esta referencia. El costo es privado.</p><Field label="Precio base ($)">
       <input
         required
         min="0"

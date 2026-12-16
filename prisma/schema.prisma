@@ -40,19 +40,52 @@ model User {
   updatedAt    DateTime @updatedAt
 }
 
+model Category {
+  id     String         @id @default(cuid())
+  name   String         @unique
+  groups ProductGroup[]
+}
+
+model Brand {
+  id     String         @id @default(cuid())
+  name   String         @unique
+  groups ProductGroup[]
+}
+
+model ProductGroup {
+  id         String    @id @default(cuid())
+  name       String
+  categoryId String
+  brandId    String
+  category   Category  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  brand      Brand     @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  variants   Product[]
+
+  @@unique([categoryId, brandId, name])
+  @@index([brandId])
+}
+
 model Product {
-  id          String      @id @default(cuid())
+  id          String        @id @default(cuid())
   name        String
-  slug        String      @unique
+  slug        String        @unique
   description String?
   imageUrl    String?
-  price       Decimal     @db.Decimal(12, 2)
-  stock       Int         @default(0)
-  active      Boolean     @default(true)
-  featured    Boolean     @default(false)
+  price       Decimal       @db.Decimal(12, 2)
+  stock       Int           @default(0)
+  active      Boolean       @default(true)
+  featured    Boolean       @default(false)
+  sku         String?       @unique
+  size        String?
+  color       String?
+  cost        Decimal?      @db.Decimal(12, 2)
+  groupId     String?
+  group       ProductGroup? @relation(fields: [groupId], references: [id], onDelete: Restrict)
   orderItems  OrderItem[]
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([groupId])
 }
 
 model Order {
