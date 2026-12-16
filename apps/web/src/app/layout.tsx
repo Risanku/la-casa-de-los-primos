@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Instagram, Menu, ShoppingBag } from "lucide-react";
+import { Instagram, Menu } from "lucide-react";
 import "./globals.css";
+import { CartProvider, CartButton } from "../components/cart-context";
 
 export const metadata: Metadata = {
   title: "La Casa de los Primos | Tienda, hotel y guardería canina",
@@ -14,6 +15,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="es">
       <body>
+        <CartProvider>
         <header className="sticky top-0 z-50 border-b border-black/10 bg-[#f7f1df]/95 backdrop-blur">
           <div className="container flex h-20 items-center justify-between">
             <Link href="/" className="flex items-center gap-3">
@@ -32,7 +34,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             </nav>
             <div className="flex items-center gap-1">
               <Link aria-label="Instagram" href={process.env.NEXT_PUBLIC_INSTAGRAM_URL || "#"} className="rounded-full p-3 hover:bg-black/5"><Instagram size={20} /></Link>
-              <Link aria-label="Carrito" href="/tienda" className="rounded-full bg-[#77772f] p-3 text-white"><ShoppingBag size={20} /></Link>
+              <CartButton />
               <button className="rounded-full p-3 lg:hidden" aria-label="Menú"><Menu /></button>
             </div>
           </div>
@@ -45,6 +47,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           </div>
         </footer>
         <a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent("Hola, quiero consultar disponibilidad para mi perro.")}`} className="fixed bottom-5 right-5 z-50 rounded-full bg-[#25D366] px-5 py-4 font-black text-white shadow-xl">WhatsApp</a>
+        </CartProvider>
       </body>
     </html>
   );
