@@ -1,0 +1,154 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowLeft, ArrowRight, MapPin } from "lucide-react";
+import { useEffect, useState } from "react";
+
+const phone = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "59892188981";
+
+const slides = [
+  {
+    image: "/images/hero-dogs.webp",
+    alt: "Perros grandes compartiendo una jornada en La Casa de los Primos",
+    badge: "Montevideo · 5.000 m² para disfrutar",
+    title: "Hotel y guardería sin jaulas ni caniles",
+    text: "Un entorno amplio, seguro y familiar donde cada perro puede jugar, descansar y sentirse parte de la familia.",
+    action: "Consultar disponibilidad",
+    href: `https://wa.me/${phone}?text=${encodeURIComponent("Hola, quiero consultar disponibilidad para mi perro.")}`,
+  },
+  {
+    image: "/images/small-pool.webp",
+    alt: "Perros chicos disfrutando la piscina",
+    badge: "Espacios pensados para cada tamaño",
+    title: "Cada grupo tiene su propio espacio",
+    text: "Patios y habitaciones organizados para perros chicos y grandes, respetando sus ritmos y necesidades.",
+    action: "Conocer los servicios",
+    href: "#servicios",
+  },
+  {
+    image: "/images/birthday-large.webp",
+    alt: "Celebración de cumpleaños en La Casa de los Primos",
+    badge: "Tienda online",
+    title: "Favoritos para seguir disfrutando en casa",
+    text: "Muy pronto vas a poder encontrar productos, accesorios y opciones elegidas especialmente para ellos.",
+    action: "Ver la tienda",
+    href: "/tienda",
+  },
+];
+
+export default function HomeCarousel() {
+  const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (paused) return;
+    const timer = window.setInterval(
+      () => setActive((current) => (current + 1) % slides.length),
+      6500,
+    );
+    return () => window.clearInterval(timer);
+  }, [paused]);
+
+  const previous = () =>
+    setActive((current) => (current - 1 + slides.length) % slides.length);
+  const next = () => setActive((current) => (current + 1) % slides.length);
+
+  return (
+    <section
+      className="relative isolate min-h-[690px] overflow-hidden bg-[#303216] text-[#fffbed] md:min-h-[760px]"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={() => setPaused(false)}
+      aria-roledescription="carrusel"
+      aria-label="Presentación de La Casa de los Primos"
+    >
+      {slides.map((slide, index) => (
+        <div
+          key={slide.image}
+          className={`absolute inset-0 transition-opacity duration-700 ${
+            index === active ? "z-10 opacity-100" : "pointer-events-none opacity-0"
+          }`}
+          aria-hidden={index !== active}
+        >
+          <Image
+            src={slide.image}
+            alt={slide.alt}
+            fill
+            priority={index === 0}
+            className="object-cover object-center"
+            sizes="100vw"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#20220f]/95 via-[#303216]/75 to-[#303216]/15" />
+          <div className="container relative flex min-h-[690px] items-center py-24 md:min-h-[760px]">
+            <div className="max-w-3xl">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/20 px-4 py-2 text-sm font-bold backdrop-blur">
+                <MapPin size={16} /> {slide.badge}
+              </span>
+              <h1 className="display mt-7 text-5xl font-bold leading-[.96] sm:text-6xl md:text-8xl">
+                {slide.title}
+              </h1>
+              <p className="mt-7 max-w-2xl text-lg leading-8 text-white/85 md:text-xl">
+                {slide.text}
+              </p>
+              <div className="mt-9 flex flex-wrap gap-3">
+                {slide.href.startsWith("/") ? (
+                  <Link href={slide.href} className="button bg-[#fffbed] text-[#303216]">
+                    {slide.action} <ArrowRight size={18} />
+                  </Link>
+                ) : (
+                  <a href={slide.href} className="button bg-[#fffbed] text-[#303216]">
+                    {slide.action} <ArrowRight size={18} />
+                  </a>
+                )}
+                <Link
+                  href="/tienda"
+                  className="button border border-white/35 bg-white/10 text-white backdrop-blur"
+                >
+                  Visitar la tienda
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      ))}
+
+      <div className="container pointer-events-none absolute inset-x-0 bottom-7 z-30 flex items-center justify-between">
+        <div className="pointer-events-auto flex gap-2">
+          <button
+            type="button"
+            onClick={previous}
+            className="grid size-11 place-items-center rounded-full border border-white/30 bg-black/25 text-white backdrop-blur transition hover:bg-white hover:text-[#303216]"
+            aria-label="Banner anterior"
+          >
+            <ArrowLeft size={19} />
+          </button>
+          <button
+            type="button"
+            onClick={next}
+            className="grid size-11 place-items-center rounded-full border border-white/30 bg-black/25 text-white backdrop-blur transition hover:bg-white hover:text-[#303216]"
+            aria-label="Banner siguiente"
+          >
+            <ArrowRight size={19} />
+          </button>
+        </div>
+
+        <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-black/25 px-3 py-2 backdrop-blur">
+          {slides.map((slide, index) => (
+            <button
+              type="button"
+              key={slide.image}
+              onClick={() => setActive(index)}
+              className={`h-2.5 rounded-full transition-all ${
+                index === active ? "w-8 bg-white" : "w-2.5 bg-white/45 hover:bg-white/70"
+              }`}
+              aria-label={`Mostrar banner ${index + 1}`}
+              aria-current={index === active}
+            />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
