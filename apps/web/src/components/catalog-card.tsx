@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { BedDouble, Bone, Cat, Dog, PackageOpen, ShoppingBag, Sparkles, Utensils } from "lucide-react";
 import { useCart, type CartProduct } from "./cart-context";
 import { publicPrice, transferPrice, formatPrice } from "./pricing";
@@ -85,8 +86,22 @@ export function groupProducts(products: CatalogProduct[]): CatalogGroup[] {
   );
 }
 
-function variantLabel(variant: CatalogProduct) {
+export function variantLabel(variant: CatalogProduct) {
   return [variant.size, variant.color].filter(Boolean).join(" · ") || variant.name;
+}
+
+export function catalogHref(variant: CatalogProduct) {
+  return "/tienda/producto/" + encodeURIComponent(variant.id);
+}
+
+export function catalogImage(
+  group: CatalogGroup,
+  variant: CatalogProduct
+) {
+  return variant.imageUrl ||
+    group.variants.find(
+      v => v.color === variant.color && v.imageUrl
+    )?.imageUrl || null;
 }
 
 const categoryIcons = {
@@ -103,12 +118,17 @@ export function CatalogCard({ group, featured = false }: { group: CatalogGroup; 
   const remaining = Math.max(0, selected.stock - (cart.find(line => line.id === selected.id)?.quantity || 0));
   const price = publicPrice(selected.price);
   // Solo reutilizamos fotos de otra talla cuando el color coincide.
-  const image = selected.imageUrl || group.variants.find(v => v.color === selected.color && v.imageUrl)?.imageUrl;
+  const image = catalogImage(group, selected);
   const Icon = categoryIcons[group.category as keyof typeof categoryIcons] || PackageOpen;
   const Heading = featured ? "h3" : "h2";
   return (
     <article className="product-card flex min-w-0 flex-col overflow-hidden rounded-2xl bg-white shadow-soft">
-      <div className="product-image relative aspect-square overflow-hidden bg-white">
+      <Link
+        href={catalogHref(selected)}
+        prefetch={false}
+        aria-label={"Ver " + group.name}
+        className="product-image relative block aspect-square overflow-hidden bg-white"
+      >
         {image ? <img src={image} alt={selected.name} loading="lazy" className="h-full w-full object-contain p-3"/> :
           <div className="grid h-full place-items-center bg-[#f3efe3] text-[#77772f]">
             <div className="flex flex-col items-center gap-2">
@@ -116,10 +136,16 @@ export function CatalogCard({ group, featured = false }: { group: CatalogGroup; 
               <span className="text-xs text-black/50">Sin foto</span>
             </div>
           </div>}
-      </div>
+      </Link>
       <div className="product-content flex min-w-0 flex-1 flex-col p-3 sm:p-5">
         {group.brand && <span className="text-[11px] font-semibold uppercase tracking-wide text-[#77772f]">{group.brand}</span>}
-        <Heading className="mt-1 min-h-[2.5em] break-words text-sm font-black leading-tight sm:text-xl">{group.name}</Heading>
+        <Heading className="mt-1 min-h-[2.5em] break-words text-sm font-black leading-tight sm:text-xl"><Link
+          href={catalogHref(selected)}
+          prefetch={false}
+          className="transition hover:text-[#77772f]"
+        >
+          {group.name}
+        </Link></Heading>
         {group.variants.length > 1 ? (
           <label className="mt-2 block min-w-0 text-xs font-bold text-black/65">
             Talle / modelo
