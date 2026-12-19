@@ -21,6 +21,7 @@ import {
   useCatalog,
   variantLabel,
   catalogImage,
+  catalogPhotos,
   type CatalogGroup
 } from "../../../../components/catalog-card";
 
@@ -115,6 +116,7 @@ function ProductDetail({
 
   const [chosen, setChosen] = useState(initialId);
   const [quantity, setQuantity] = useState(1);
+  const [chosenPhoto, setChosenPhoto] = useState<string | null>(null);
   const [message, setMessage] = useState("");
 
   const zoomRef = useRef<HTMLDialogElement>(null);
@@ -137,12 +139,13 @@ function ProductDetail({
 
   const amount = Math.min(quantity, remaining);
 
-  const image = catalogImage(group, selected);
-
-  const photos = group.variants.filter(v => v.imageUrl);
+  const photos = catalogPhotos(group, selected);
+  const cover = catalogImage(group, selected);
+  const image = chosenPhoto && photos.includes(chosenPhoto) ? chosenPhoto : cover;
 
   function choose(id: string) {
     setChosen(id);
+    setChosenPhoto(null);
     setQuantity(1);
     setMessage("");
   }
@@ -154,7 +157,7 @@ function ProductDetail({
       id: selected.id,
       name: selected.name,
       description: selected.description,
-      imageUrl: image,
+      imageUrl: cover,
       price: selected.price,
       stock: selected.stock
     });
@@ -217,32 +220,27 @@ function ProductDetail({
 
           </div>
 
-          {/* MINIATURAS DE VARIANTES */}
+          {/* GALERÍA DE LA VARIANTE SELECCIONADA */}
 
-          {(photos.length > 1 || (!image && photos.length > 0)) && (
-            <div className="mt-3 flex gap-3 overflow-x-auto pb-2">
-              {photos.map(v => (
+          {photos.length > 1 && (
+            <div className="mt-3 flex gap-3 overflow-x-auto pb-2" aria-label="Galería de fotografías">
+              {photos.map((photo, index) => (
                 <button
-                  key={v.id}
+                  key={photo}
                   type="button"
-                  onClick={() => choose(v.id)}
-                  aria-label={variantLabel(v)}
-                  aria-pressed={v.id === selected.id}
+                  onClick={() => setChosenPhoto(photo)}
+                  aria-label={"Ver fotografía " + (index + 1)}
+                  aria-pressed={image === photo}
                   className={
                     "shrink-0 rounded-xl border-2 bg-white p-2 " +
-                    (v.id === selected.id
-                      ? "border-[#77772f]"
-                      : "border-transparent")
+                    (image === photo ? "border-[#77772f]" : "border-transparent")
                   }
                 >
                   <img
-                    src={v.imageUrl!}
-                    alt={v.name}
+                    src={photo}
+                    alt={selected.name + " · fotografía " + (index + 1)}
                     className="size-16 object-contain sm:size-20"
                   />
-                  <span className="mt-1 block max-w-20 text-xs">
-                    {variantLabel(v)}
-                  </span>
                 </button>
               ))}
             </div>

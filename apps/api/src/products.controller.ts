@@ -2,14 +2,33 @@ import { BadRequestException, Body, Controller, Get, NotFoundException, Param, P
 import { FileInterceptor } from "@nestjs/platform-express";
 import { randomUUID } from "crypto";
 import { mkdirSync } from "fs";
-import { diskStorage } from "multer";
-import { extname, join } from "path";
+import { writeFile } from "fs/promises";
+import { memoryStorage } from "multer";
+import { join } from "path";
 import { AuthGuard } from "./auth.guard";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "./prisma.service";
 
 const uploadDir = join(process.cwd(), "uploads");
 mkdirSync(uploadDir, { recursive: true });
+const MAX_PRODUCT_PHOTOS = 8;
+
+function productPhotos(product: { imageUrl: string | null; imageUrls: string[] }) {
+  return [...new Set([product.imageUrl, ...product.imageUrls].filter((url): url is string => !!url))];
+}
+
+function imageExtension(file: Express.Multer.File): string | null {
+  const b = file.buffer;
+  if (!b || b.length < 12) return null;
+  if (file.mimetype === "image/jpeg" &&
+      b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return ".jpg";
+  if (file.mimetype === "image/png" &&
+      b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return ".png";
+  if (file.mimetype === "image/webp" &&
+      b.toString("ascii", 0, 4) === "RIFF" &&
+      b.toString("ascii", 8, 12) === "WEBP") return ".webp";
+  return null;
+}
 const slugify = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 type ProductInput = { name?: string; description?: string | null; price?: number | string; stock?: number | string; active?: boolean; featured?: boolean;
   sku?: string | null; size?: string | null; color?: string | null; cost?: number | string | null;
@@ -32,7 +51,7 @@ export class ProductsController {
       where: { active: true },
       orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
       select: {
-        id: true, name: true, slug: true, description: true, imageUrl: true,
+        id: true, name: true, slug: true, description: true, imageUrl: true, imageUrls: true,
         price: true, stock: true, active: true, featured: true, createdAt: true,
         sku: true, size: true, color: true, group: { select: groupSelect },
       },
@@ -138,21 +157,68 @@ export class ProductsController {
   @Post("admin/:id/image")
   @UseGuards(AuthGuard)
   @UseInterceptors(FileInterceptor("image", {
-    storage: diskStorage({
-      destination: uploadDir,
-      filename: (_request, file, callback) => callback(null, `${randomUUID()}${extname(file.originalname).toLowerCase()}`),
-    }),
-    limits: { fileSize: 5 * 1024 * 1024 },
-    fileFilter: (_request, file, callback) => {
-      const valid = file.mimetype.startsWith("image/");
-      callback(valid ? null : new BadRequestException("El archivo debe ser una imagen"), valid);
-    },
+    storage: memoryStorage(),
+    limits: { fileSize: 5 * 1024 * 1024, files: 1 },
   }))
   async uploadImage(@Param("id") id: string, @UploadedFile() file?: Express.Multer.File) {
-    await this.requireProduct(id);
     if (!file) throw new BadRequestException("Seleccioná una imagen");
-    const baseUrl = process.env.API_PUBLIC_URL || "http://localhost:4000";
-    return this.prisma.product.update({ where: { id }, data: { imageUrl: `${baseUrl}/uploads/${file.filename}` } });
+    const extension = imageExtension(file);
+    if (!extension) throw new BadRequestException("Solo se permiten imágenes JPEG, PNG o WebP válidas.");
+
+    return this.prisma.$transaction(async tx => {
+      const product = await this.lockPhotoProduct(tx, id);
+      const photos = productPhotos(product);
+      if (photos.length >= MAX_PRODUCT_PHOTOS) {
+        throw new BadRequestException("La variante admite hasta 8 fotografías.");
+      }
+
+      const filename = randomUUID() + extension;
+      const baseUrl = (process.env.API_PUBLIC_URL || "http://localhost:4000").replace(/\/+$/, "");
+      const url = baseUrl + "/uploads/" + filename;
+
+      // Guardar antes de publicar la URL. No se borran archivos físicos
+      // automáticamente para no romper referencias de carritos antiguos.
+      await writeFile(join(uploadDir, filename), file.buffer, { flag: "wx" });
+      const next = [...photos, url];
+      return tx.product.update({
+        where: { id },
+        data: { imageUrls: next, imageUrl: next[0] }
+      });
+    });
+  }
+
+  @Patch("admin/:id/images")
+  @UseGuards(AuthGuard)
+  async updateImages(
+    @Param("id") id: string,
+    @Body() body: { action?: unknown; url?: unknown }
+  ) {
+    if (!body || (body.action !== "cover" && body.action !== "remove") ||
+        typeof body.url !== "string") {
+      throw new BadRequestException("Acción de fotografía no válida.");
+    }
+    const url = body.url;
+    const action = body.action;
+    return this.prisma.$transaction(async tx => {
+      const product = await this.lockPhotoProduct(tx, id);
+      const photos = productPhotos(product);
+      if (!photos.includes(url)) throw new NotFoundException("Fotografía no encontrada en esta variante");
+      const remaining = photos.filter(photo => photo !== url);
+      const next = action === "cover" ? [url, ...remaining] : remaining;
+      return tx.product.update({
+        where: { id },
+        data: { imageUrls: next, imageUrl: next[0] || null }
+      });
+    });
+  }
+
+  private async lockPhotoProduct(tx: Prisma.TransactionClient, id: string) {
+    const locked = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "Product" WHERE "id" = ${id} FOR UPDATE`;
+    if (!locked.length) throw new NotFoundException("Producto no encontrado");
+    return tx.product.findUniqueOrThrow({
+      where: { id },
+      select: { imageUrl: true, imageUrls: true }
+    });
   }
 
   private async requireProduct(id: string) {

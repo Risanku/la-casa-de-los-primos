@@ -71,6 +71,7 @@ model Product {
   slug        String        @unique
   description String?
   imageUrl    String?
+  imageUrls   String[]      @default([])
   price       Decimal       @db.Decimal(12, 2)
   stock       Int           @default(0)
   active      Boolean       @default(true)

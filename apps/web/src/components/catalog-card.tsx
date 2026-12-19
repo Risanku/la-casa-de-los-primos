@@ -7,6 +7,7 @@ import { useCart, type CartProduct } from "./cart-context";
 import { publicPrice, transferPrice, formatPrice } from "./pricing";
 
 export type CatalogProduct = CartProduct & {
+  imageUrls?: string[];
   sku?: string | null;
   size?: string | null;
   color?: string | null;
@@ -94,14 +95,24 @@ export function catalogHref(variant: CatalogProduct) {
   return "/tienda/producto/" + encodeURIComponent(variant.id);
 }
 
-export function catalogImage(
-  group: CatalogGroup,
-  variant: CatalogProduct
-) {
-  return variant.imageUrl ||
-    group.variants.find(
-      v => v.color === variant.color && v.imageUrl
-    )?.imageUrl || null;
+function ownPhotos(variant: CatalogProduct): string[] {
+  return [...new Set([variant.imageUrl, ...(variant.imageUrls || [])]
+    .filter((url): url is string => !!url))];
+}
+
+export function catalogPhotos(group: CatalogGroup, variant: CatalogProduct): string[] {
+  const photos = ownPhotos(variant);
+  if (photos.length) return photos;
+
+  // Si falta la galería, solo se comparte con otra talla del mismo color.
+  const fallback = group.variants.find(v =>
+    v.id !== variant.id && v.color === variant.color && ownPhotos(v).length > 0
+  );
+  return fallback ? ownPhotos(fallback) : [];
+}
+
+export function catalogImage(group: CatalogGroup, variant: CatalogProduct) {
+  return catalogPhotos(group, variant)[0] || null;
 }
 
 const categoryIcons = {
