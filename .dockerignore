@@ -1,0 +1,16 @@
+.git
+**/.git
+**/node_modules
+**/.next
+**/dist
+**/*.tsbuildinfo
+**/.env*
+**/uploads
+**/*.dump
+**/*.log
+**/*.tar
+**/*.tar.gz
+**/*.pem
+**/*.key
+**/backups
+coverage

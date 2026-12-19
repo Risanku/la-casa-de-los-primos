@@ -2,7 +2,9 @@
   "name": "la-casa-de-los-primos",
   "private": true,
   "version": "0.1.0",
-  "workspaces": ["apps/*"],
+  "workspaces": [
+    "apps/*"
+  ],
   "scripts": {
     "dev": "concurrently -n web,api -c green,cyan \"npm run dev -w apps/web\" \"npm run start:dev -w apps/api\"",
     "build": "npm run build -w apps/api && npm run build -w apps/web",
@@ -17,5 +19,10 @@
   },
   "dependencies": {
     "@prisma/client": "^6.16.2"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "8.5.28"
+    }
   }
 }

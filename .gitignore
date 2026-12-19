@@ -10,3 +10,6 @@ uploads/
 .env.example.local-backup
 
 *.tsbuildinfo
+.env.docker.local
+.env.production
+*.dump

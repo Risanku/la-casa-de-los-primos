@@ -1,0 +1,27 @@
+FROM node:22-bookworm-slim AS build
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV PRISMA_SKIP_POSTINSTALL_GENERATE=true
+COPY package.json package-lock.json ./
+COPY apps/api/package.json ./apps/api/package.json
+COPY apps/web/package.json ./apps/web/package.json
+RUN npm ci --workspace apps/web --include-workspace-root --no-audit --no-fund
+COPY apps/web ./apps/web
+ARG NEXT_PUBLIC_API_URL=/api
+ARG NEXT_PUBLIC_ENABLE_TRANSFER_CHECKOUT=false
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_ENABLE_TRANSFER_CHECKOUT=$NEXT_PUBLIC_ENABLE_TRANSFER_CHECKOUT
+ENV DOCKER_BUILD=true
+RUN npm run build -w apps/web \
+    && test -f apps/web/.next/standalone/apps/web/server.js
+
+FROM node:22-bookworm-slim AS runtime
+WORKDIR /app
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
+COPY --from=build --chown=node:node /app/apps/web/.next/standalone ./
+COPY --from=build --chown=node:node /app/apps/web/.next/static ./apps/web/.next/static
+COPY --from=build --chown=node:node /app/apps/web/public ./apps/web/public
+RUN mkdir -p apps/web/.next/cache && chown -R node:node apps/web/.next/cache
+USER node
+EXPOSE 3000
+CMD ["node", "apps/web/server.js"]
