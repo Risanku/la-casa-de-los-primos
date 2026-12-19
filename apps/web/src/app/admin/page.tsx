@@ -3,6 +3,7 @@
 import AdminOrders from "../../components/admin-orders";
 import AdminProfile from "../../components/admin-profile";
 import AdminHeader from "../../components/admin-header";
+import AdminSettings from "../../components/admin-settings";
 import AdminProductGallery, { type PhotoProduct } from "../../components/admin-product-gallery";
 import { ImagePlus, PackagePlus, Pencil, X, Search, ChevronLeft, ChevronRight } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
@@ -22,7 +23,7 @@ const emptyForm: ProductForm = { name: "", description: "", price: "", stock: "0
 
 
 export default function AdminPage() {
-  const [section, setSection] = useState<"products" | "orders">("products");
+  const [section, setSection] = useState<"products" | "orders" | "settings">("products");
   const [token, setToken] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
@@ -192,6 +193,10 @@ export default function AdminPage() {
       profile={<AdminProfile api={api} onLogout={logout}/>}
     />
   );
+
+  if (section === "settings") {
+    return <>{adminHeader}<AdminSettings api={api}/></>;
+  }
 
   if (section === "orders") {
     return (

@@ -1,10 +1,8 @@
 import Image from "next/image";
 import HomeCarousel from "../components/home-carousel";
 import FeaturedProductsCarousel from "../components/featured-products-carousel";
+import { StoreContactLink } from "../components/store-settings";
 import { ArrowRight, Bone, Check, Clock3, Heart, Home, ShieldCheck, Sparkles, Trees } from "lucide-react";
-
-const phone = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "59899000000";
-const wa = (message: string) => `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 
 const gallery = [
   { src: "/images/small-dogs.webp", alt: "Grupo de perros chicos en el jardín", tall: true },
@@ -39,7 +37,7 @@ export default function HomePage() {
             { icon: Home, title: "Guardería y día de campo", text: "Jornadas de juego, descanso y socialización. Llegan durante la mañana y regresan a casa por la tarde.", message: "Hola, quiero consultar por la guardería y día de campo." },
             { icon: Heart, title: "Hotel canino", text: "Estadías en un ambiente familiar, con descanso dentro del hogar, camitas y compañía. Sin jaulas ni caniles.", message: "Hola, quiero consultar disponibilidad y precio para el hotel canino." },
             { icon: Sparkles, title: "Planes mensuales", text: "Opciones bonificadas para asistir dos, tres o más veces por semana, con días y zona previamente coordinados.", message: "Hola, quiero conocer los planes mensuales de guardería." },
-          ].map(({ icon: Icon, title, text, message }) => <article key={title} className="rounded-[2rem] bg-white p-8 shadow-soft"><Icon className="text-[#77772f]" size={34} /><h3 className="mt-6 text-2xl font-black">{title}</h3><p className="mt-3 min-h-28 leading-7 text-black/60">{text}</p><a href={wa(message)} className="mt-7 inline-flex items-center gap-2 font-black text-[#77772f]">Consultar precio <ArrowRight size={17} /></a></article>)}
+          ].map(({ icon: Icon, title, text, message }) => <article key={title} className="rounded-[2rem] bg-white p-8 shadow-soft"><Icon className="text-[#77772f]" size={34} /><h3 className="mt-6 text-2xl font-black">{title}</h3><p className="mt-3 min-h-28 leading-7 text-black/60">{text}</p><StoreContactLink message={message} className="mt-7 inline-flex items-center gap-2 font-black text-[#77772f]">Consultar precio <ArrowRight size={17} /></StoreContactLink></article>)}
         </div>
       </section>
 
@@ -52,7 +50,7 @@ export default function HomePage() {
 
       <section className="container py-24">
         <div className="grid gap-12 lg:grid-cols-[.85fr_1.15fr]">
-          <div><span className="eyebrow">Antes de venir</span><h2 className="display mt-4 text-5xl font-bold">Condiciones para cuidar a todos</h2><p className="mt-5 text-lg leading-8 text-black/60">Para mantener una convivencia segura y positiva, cada nuevo primo debe cumplir algunas condiciones básicas.</p><a href={wa("Hola, quiero saber cómo es el proceso de adaptación y admisión.")} className="button mt-8 bg-[#303216] text-white">Consultar adaptación <ArrowRight size={18} /></a></div>
+          <div><span className="eyebrow">Antes de venir</span><h2 className="display mt-4 text-5xl font-bold">Condiciones para cuidar a todos</h2><p className="mt-5 text-lg leading-8 text-black/60">Para mantener una convivencia segura y positiva, cada nuevo primo debe cumplir algunas condiciones básicas.</p><StoreContactLink message={"Hola, quiero saber cómo es el proceso de adaptación y admisión."} className="button mt-8 bg-[#303216] text-white">Consultar adaptación <ArrowRight size={18} /></StoreContactLink></div>
           <div className="rounded-[2.5rem] bg-[#ded1ae] p-8 md:p-10"><ul className="space-y-5">{[
             "Ser ampliamente sociable con otros perros y personas.",
             "Los machos mayores de un año deben estar castrados.",
@@ -66,7 +64,7 @@ export default function HomePage() {
 
       <section className="bg-[#e9e1ca] py-24">
         <div className="container">
-          <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end"><div className="max-w-3xl"><span className="eyebrow">Un día con los primos</span><h2 className="display mt-4 text-5xl font-bold md:text-6xl">Mucho espacio para jugar, compartir y descansar</h2></div><a href={process.env.NEXT_PUBLIC_INSTAGRAM_URL || "#"} className="button border border-black/15 bg-white">Ver Instagram <ArrowRight size={18} /></a></div>
+          <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end"><div className="max-w-3xl"><span className="eyebrow">Un día con los primos</span><h2 className="display mt-4 text-5xl font-bold md:text-6xl">Mucho espacio para jugar, compartir y descansar</h2></div><StoreContactLink channel="instagram" className="button border border-black/15 bg-white">Ver Instagram <ArrowRight size={18} /></StoreContactLink></div>
           <div className="home-gallery mt-12 grid auto-rows-[220px] grid-cols-2 gap-4 md:grid-cols-3 md:auto-rows-[280px]">{gallery.map((photo) => <div key={photo.src} className={`relative overflow-hidden rounded-[1.7rem] ${photo.tall ? "row-span-2" : ""}`}><Image src={photo.src} alt={photo.alt} fill className="object-cover transition duration-500 hover:scale-105" sizes="(max-width: 768px) 50vw, 33vw" /></div>)}</div>
         </div>
       </section>
@@ -77,11 +75,11 @@ export default function HomePage() {
           { name: "Hotel", price: "$950", unit: "por noche", detail: "Check-in entre 15:00 y 16:00. Check-out hasta el mediodía.", message: "Hola, quiero consultar disponibilidad para el hotel canino." },
           { name: "Guardería", price: "$800", unit: "por jornada", detail: "Jornada de día de campo con traslado incluido.", message: "Hola, quiero consultar por una jornada de guardería." },
           { name: "Plan mensual", price: "$5.900", unit: "desde", detail: "Dos veces por semana, con traslado incluido. También hay plan de tres veces.", message: "Hola, quiero consultar por los planes mensuales de guardería." },
-        ].map((rate) => <article key={rate.name} className="rounded-[2rem] bg-white p-8 shadow-soft"><h3 className="text-xl font-black">{rate.name}</h3><strong className="display mt-5 block text-5xl text-[#77772f]">{rate.price}</strong><span className="mt-1 block text-sm font-bold uppercase tracking-wider text-black/45">{rate.unit}</span><p className="mt-6 min-h-24 leading-7 text-black/60">{rate.detail}</p><a href={wa(rate.message)} className="button mt-5 w-full bg-[#77772f] text-white">Consultar</a></article>)}</div>
+        ].map((rate) => <article key={rate.name} className="rounded-[2rem] bg-white p-8 shadow-soft"><h3 className="text-xl font-black">{rate.name}</h3><strong className="display mt-5 block text-5xl text-[#77772f]">{rate.price}</strong><span className="mt-1 block text-sm font-bold uppercase tracking-wider text-black/45">{rate.unit}</span><p className="mt-6 min-h-24 leading-7 text-black/60">{rate.detail}</p><StoreContactLink message={rate.message} className="button mt-5 w-full bg-[#77772f] text-white">Consultar</StoreContactLink></article>)}</div>
         <div className="mx-auto mt-6 flex max-w-5xl flex-col justify-between gap-4 rounded-2xl border border-black/10 bg-white/60 p-5 text-sm text-black/60 sm:flex-row sm:items-center"><span className="flex items-center gap-2"><Clock3 size={18} /> No se reciben ni entregan perros después de las 19:00.</span><span>Traslados adicionales según zona: $200 por trayecto.</span></div>
       </section>
 
-      <section id="contacto" className="container pb-24"><div className="rounded-[3rem] bg-white p-10 text-center shadow-soft md:p-20"><h2 className="display text-5xl font-bold">¿Querés que sea parte de la familia?</h2><p className="mx-auto mt-5 max-w-xl text-lg leading-8 text-black/60">Contanos sobre tu perro y las fechas que necesitás. Te respondemos por WhatsApp para coordinar disponibilidad y adaptación.</p><a href={wa("Hola, quiero contarles sobre mi perro y consultar disponibilidad.")} className="button mt-8 bg-[#77772f] text-white">Hablar por WhatsApp <ArrowRight size={18} /></a></div></section>
+      <section id="contacto" className="container pb-24"><div className="rounded-[3rem] bg-white p-10 text-center shadow-soft md:p-20"><h2 className="display text-5xl font-bold">¿Querés que sea parte de la familia?</h2><p className="mx-auto mt-5 max-w-xl text-lg leading-8 text-black/60">Contanos sobre tu perro y las fechas que necesitás. Te respondemos por WhatsApp para coordinar disponibilidad y adaptación.</p><StoreContactLink message={"Hola, quiero contarles sobre mi perro y consultar disponibilidad."} className="button mt-8 bg-[#77772f] text-white">Hablar por WhatsApp <ArrowRight size={18} /></StoreContactLink></div></section>
     </main>
   );
 }

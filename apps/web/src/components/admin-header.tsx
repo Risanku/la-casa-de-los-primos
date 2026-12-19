@@ -4,10 +4,11 @@ import Image from "next/image";
 
 import {
   Package,
-  ClipboardList
+  ClipboardList,
+  Settings
 } from "lucide-react";
 
-type Section = "products" | "orders";
+type Section = "products" | "orders" | "settings";
 
 type Props = {
   section: Section;
@@ -31,6 +32,11 @@ export default function AdminHeader({
       id: "orders" as const,
       label: "Pedidos",
       icon: ClipboardList
+    },
+    {
+      id: "settings" as const,
+      label: "Configuración",
+      icon: Settings
     }
   ];
 
@@ -67,7 +73,7 @@ export default function AdminHeader({
 
         <nav
           aria-label="Navegación administrativa"
-          className="order-last flex w-full items-center justify-center gap-2 lg:order-none lg:w-auto"
+          className="order-last flex w-full flex-wrap items-center justify-center gap-2 lg:order-none lg:w-auto"
         >
 
           {navigation.map(item => {
@@ -83,7 +89,7 @@ export default function AdminHeader({
                 aria-current={active ? "page" : undefined}
                 onClick={() => onSection(item.id)}
                 className={
-                  "flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold transition " +
+                  "flex items-center gap-2 rounded-xl px-3 py-3 text-xs font-bold transition sm:px-5 sm:text-sm " +
                   (active
                     ? "bg-[#77772f] text-white"
                     : "text-[#303216] hover:bg-black/5")

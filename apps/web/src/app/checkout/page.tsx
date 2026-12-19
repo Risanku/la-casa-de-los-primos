@@ -26,6 +26,7 @@ import {
   transferPrice
 } from "../../components/pricing";
 import { Landmark, CreditCard } from "lucide-react";
+import { useStoreSettings, whatsappLink } from "../../components/store-settings";
 
 const API_URL = (
   process.env.NEXT_PUBLIC_API_URL ||
@@ -37,6 +38,16 @@ const CHECKOUT_ENABLED =
 
 const ATTEMPT_KEY = "primos_checkout_attempt_v1";
 
+type TransferInstructions = {
+  bankName: string;
+  accountHolder: string;
+  accountNumber: string;
+  accountType: string;
+  currency: string;
+  whatsappNumber?: string;
+  notes: string;
+};
+
 type Receipt = {
   orderId: string;
   orderNumber: number;
@@ -45,6 +56,7 @@ type Receipt = {
   subtotal: number;
   discountAmount: number;
   total: number;
+  transferInstructions?: TransferInstructions | null;
 };
 
 type CheckoutPayload = {
@@ -64,13 +76,13 @@ type CheckoutPayload = {
 
 export default function CheckoutPage() {
   const { cart, count, total, ready, clear } = useCart();
+  const { settings, status: settingsStatus } = useStoreSettings();
 
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
   const [deliveryMethod, setDeliveryMethod] =
     useState<"PICKUP" | "DELIVERY">("PICKUP");
-  const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
 
   const [paymentMethod, setPaymentMethod] =
@@ -121,6 +133,15 @@ export default function CheckoutPage() {
     }
   }, []);
 
+  useEffect(() => {
+    if (pending || settingsStatus !== "ready") return;
+    if (deliveryMethod === "PICKUP" && !settings.pickupEnabled && settings.deliveryConsultationEnabled) {
+      setDeliveryMethod("DELIVERY");
+    } else if (deliveryMethod === "DELIVERY" && !settings.deliveryConsultationEnabled && settings.pickupEnabled) {
+      setDeliveryMethod("PICKUP");
+    }
+  }, [pending, settingsStatus, settings.pickupEnabled, settings.deliveryConsultationEnabled, deliveryMethod]);
+
   const discount = paymentMethod==="TRANSFER"
     ? transferDiscount(total)
     : 0;
@@ -139,6 +160,9 @@ export default function CheckoutPage() {
     (
       pending !== null ||
       (
+        settingsStatus === "ready" &&
+        settings.pickupEnabled &&
+        Boolean(settings.contactEmail.trim()) &&
         paymentMethod === "TRANSFER" &&
         deliveryMethod === "PICKUP" &&
         cart.length > 0
@@ -154,9 +178,9 @@ export default function CheckoutPage() {
 
     if (
       !pending &&
-      (!customerName.trim() || !customerPhone.trim())
+      (!customerName.trim() || !customerPhone.trim() || !customerEmail.trim())
     ) {
-      setError("Completá tu nombre y teléfono.");
+      setError("Completá tu nombre, teléfono y correo electrónico.");
       return;
     }
 
@@ -332,10 +356,28 @@ export default function CheckoutPage() {
                 ? "Pendiente de pago"
                 : "Estado: " + receipt.status}
             </strong>
-            <p className="mt-2">
-              Pedido de prueba por transferencia bancaria.
-              No realices ningún pago todavía.
-            </p>
+            {receipt.status === "PENDING_PAYMENT" && receipt.transferInstructions ? (
+              <div className="mt-4 space-y-3 text-left">
+                <p>Transferí únicamente el total indicado de este pedido.</p>
+                <dl className="space-y-2 rounded-xl bg-white p-4">
+                  <div><dt className="text-xs text-black/55">Banco</dt><dd className="font-bold break-words">{receipt.transferInstructions.bankName}</dd></div>
+                  <div><dt className="text-xs text-black/55">Titular</dt><dd className="font-bold break-words">{receipt.transferInstructions.accountHolder}</dd></div>
+                  <div><dt className="text-xs text-black/55">Cuenta</dt><dd className="font-mono font-bold break-all">{receipt.transferInstructions.accountNumber}</dd></div>
+                  {receipt.transferInstructions.accountType && <div><dt className="text-xs text-black/55">Tipo</dt><dd>{receipt.transferInstructions.accountType}</dd></div>}
+                  <div><dt className="text-xs text-black/55">Moneda</dt><dd>{receipt.transferInstructions.currency}</dd></div>
+                </dl>
+                {receipt.transferInstructions.notes && <p className="whitespace-pre-line break-words">{receipt.transferInstructions.notes}</p>}
+                <p>Indicá el pedido #{receipt.orderNumber} al comunicar tu pago.</p>
+                <a className="button w-full bg-[#77772f] text-white"
+                  href={whatsappLink(receipt.transferInstructions.whatsappNumber || settings.whatsappNumber, "Hola, quiero informar el pago del pedido #" + receipt.orderNumber + ".")}>
+                  Enviar comprobante por WhatsApp
+                </a>
+              </div>
+            ) : receipt.status === "PENDING_PAYMENT" ? (
+              <p className="mt-2">Pedido de prueba por transferencia bancaria. No realices ningún pago todavía.</p>
+            ) : (
+              <p className="mt-2">No es necesario realizar un nuevo pago.</p>
+            )}
           </div>
 
           <Link
@@ -445,6 +487,7 @@ export default function CheckoutPage() {
               <label className="font-bold">
                 Correo electrónico
                 <input
+                  required={!pending}
                   type="email"
                   autoComplete="email"
                   maxLength={254}
@@ -453,6 +496,7 @@ export default function CheckoutPage() {
                   placeholder="correo@ejemplo.com"
                   className={inputClass}
                 />
+                <span className="mt-2 block text-xs font-normal text-black/60">Usaremos este correo para enviarte la confirmación de tu pedido.</span>
               </label>
 
             </div>
@@ -465,74 +509,51 @@ export default function CheckoutPage() {
               Método de entrega
             </h2>
 
+            {settingsStatus !== "ready" && !pending && (
+              <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+                {settingsStatus === "loading" ? "Consultando disponibilidad..." : "No se pudo comprobar la configuración de entrega. Recargá la página."}
+              </p>
+            )}
+
             <div className="checkout-delivery mt-6 grid gap-4 sm:grid-cols-2">
-
-              <button
-                type="button"
-                aria-pressed={deliveryMethod==="PICKUP"}
-                onClick={()=>setDeliveryMethod("PICKUP")}
-                className={`rounded-2xl border-2 p-5 text-left ${
-                  deliveryMethod==="PICKUP"
-                    ? "border-[#77772f] bg-[#f7f1df]"
-                    : "border-black/10"
-                }`}
-              >
-                <Store className="text-[#77772f]"/>
-                <strong className="mt-3 block">
-                  Retiro en el local
-                </strong>
-                <span className="mt-2 block text-sm text-black/55">
-                  Sin costo de envío
-                </span>
-              </button>
-
-              <button
-                type="button"
-                aria-pressed={deliveryMethod==="DELIVERY"}
-                onClick={()=>setDeliveryMethod("DELIVERY")}
-                className={`rounded-2xl border-2 p-5 text-left ${
-                  deliveryMethod==="DELIVERY"
-                    ? "border-[#77772f] bg-[#f7f1df]"
-                    : "border-black/10"
-                }`}
-              >
-                <Truck className="text-[#77772f]"/>
-                <strong className="mt-3 block">
-                  Envío a domicilio
-                </strong>
-                <span className="mt-2 block text-sm text-black/55">
-                  Costo a determinar
-                </span>
-              </button>
-
+              {(settings.pickupEnabled || pending) && (
+                <button type="button" aria-pressed={deliveryMethod==="PICKUP"}
+                  onClick={()=>setDeliveryMethod("PICKUP")}
+                  className={`rounded-2xl border-2 p-5 text-left ${deliveryMethod==="PICKUP" ? "border-[#77772f] bg-[#f7f1df]" : "border-black/10"}`}>
+                  <Store className="text-[#77772f]"/>
+                  <strong className="mt-3 block">Retiro en el local</strong>
+                  <span className="mt-2 block text-sm text-black/55">Sin costo de envío</span>
+                </button>
+              )}
+              {settings.deliveryConsultationEnabled && (
+                <button type="button" aria-pressed={deliveryMethod==="DELIVERY"}
+                  onClick={()=>setDeliveryMethod("DELIVERY")}
+                  className={`rounded-2xl border-2 p-5 text-left ${deliveryMethod==="DELIVERY" ? "border-[#77772f] bg-[#f7f1df]" : "border-black/10"}`}>
+                  <Truck className="text-[#77772f]"/>
+                  <strong className="mt-3 block">Consultar envío</strong>
+                  <span className="mt-2 block text-sm text-black/55">Costo y disponibilidad a consultar</span>
+                </button>
+              )}
             </div>
 
-            {deliveryMethod==="DELIVERY" ? (
-              <div className="mt-6">
-                <label className="font-bold">
-                  Dirección de entrega *
-                  <input
-                    required
-                    autoComplete="street-address"
-                    value={address}
-                    onChange={e=>setAddress(e.target.value)}
-                    placeholder="Calle, número, barrio y localidad"
-                    className={inputClass}
-                  />
-                </label>
+            {!settings.pickupEnabled && !settings.deliveryConsultationEnabled && !pending ? (
+              <p className="mt-6 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">Por el momento no hay métodos de entrega habilitados.</p>
+            ) : deliveryMethod==="DELIVERY" ? (
+              <div className="mt-6 rounded-xl bg-[#f7f1df] p-4">
+                <strong>Coordiná tu envío</strong>
+                <p className="mt-2 whitespace-pre-line break-words text-sm text-black/65">
+                  {settings.deliveryNotes || "Consultá disponibilidad y costo de envío."}
+                </p>
+                <a href={whatsappLink(settings.whatsappNumber, "Hola, quiero consultar el costo y disponibilidad de envío de un pedido.")}
+                  className="button mt-4 bg-[#77772f] text-white">Consultar por WhatsApp</a>
               </div>
             ) : (
               <div className="mt-6 flex items-start gap-3 rounded-xl bg-[#f7f1df] p-4">
-                <MapPin
-                  size={22}
-                  className="shrink-0 text-[#77772f]"
-                />
-                <div>
+                <MapPin size={22} className="shrink-0 text-[#77772f]"/>
+                <div className="min-w-0">
                   <strong>La Casa de los Primos</strong>
-                  <p className="mt-1 text-sm text-black/60">
-                    Zona Ruta Perimetral 102 y Belloni,
-                    Montevideo.
-                  </p>
+                  <p className="mt-1 break-words text-sm text-black/60">{settings.pickupAddress}</p>
+                  {settings.pickupNotes && <p className="mt-2 whitespace-pre-line break-words text-sm text-black/60">{settings.pickupNotes}</p>}
                 </div>
               </div>
             )}
@@ -754,10 +775,18 @@ export default function CheckoutPage() {
               : pending
                 ? "Reintento seguro del pedido anterior"
                 : deliveryMethod === "DELIVERY"
-                  ? "Envíos próximamente disponibles"
-                  : paymentMethod === "MERCADOPAGO"
-                    ? "Mercado Pago próximamente disponible"
-                    : "Modo de prueba: no realizar pagos reales"}
+                  ? "Consultá el envío por WhatsApp"
+                  : settingsStatus !== "ready"
+                    ? "Comprobando configuración de entrega"
+                    : !settings.pickupEnabled
+                      ? "Retiro no disponible"
+                      : !settings.contactEmail.trim()
+                        ? "La tienda aún no configuró el correo de pedidos. Consultá por WhatsApp."
+                        : paymentMethod === "MERCADOPAGO"
+                        ? "Mercado Pago próximamente disponible"
+                        : settings.transferInstructionsEnabled
+                          ? "Datos bancarios al confirmar el pedido"
+                          : "Modo de prueba: no realizar pagos reales"}
           </div>
 
         </aside>

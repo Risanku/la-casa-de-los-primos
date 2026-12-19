@@ -4,8 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, MapPin } from "lucide-react";
 import { useEffect, useState } from "react";
-
-const phone = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "59892188981";
+import { useStoreSettings, whatsappLink } from "./store-settings";
 
 const slides = [
   {
@@ -24,7 +23,7 @@ const slides = [
     title: "Una estadía libre, segura y en familia",
     text: "Un entorno amplio y cuidado donde cada perro puede jugar, descansar y sentirse como en casa.",
     action: "Consultar disponibilidad",
-    href: `https://wa.me/${phone}?text=${encodeURIComponent("Hola, quiero consultar disponibilidad para el hotel canino.")}`,
+    href: "whatsapp",
   },
   {
     image: "/images/small-pool.webp",
@@ -38,6 +37,7 @@ const slides = [
 ];
 
 export default function HomeCarousel() {
+  const { settings } = useStoreSettings();
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -98,7 +98,7 @@ export default function HomeCarousel() {
                     {slide.action} <ArrowRight size={18} />
                   </Link>
                 ) : (
-                  <a href={slide.href} className="button bg-[#fffbed] text-[#303216]">
+                  <a href={slide.href === "whatsapp" ? whatsappLink(settings.whatsappNumber, "Hola, quiero consultar disponibilidad para el hotel canino.") : slide.href} className="button bg-[#fffbed] text-[#303216]">
                     {slide.action} <ArrowRight size={18} />
                   </a>
                 )}

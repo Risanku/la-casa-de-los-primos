@@ -6,18 +6,17 @@ import { usePathname } from "next/navigation";
 import { Instagram, Menu, X, MessageCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CartButton } from "./cart-context";
+import { useStoreSettings, whatsappLink } from "./store-settings";
 
 export default function PublicShell({
-  children,
-  whatsapp,
-  instagram
+  children
 }: {
   children: React.ReactNode;
-  whatsapp: string;
-  instagram: string;
 }) {
 
   const pathname = usePathname();
+  const { settings } = useStoreSettings();
+  const instagram = settings.instagramUrl;
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -107,10 +106,13 @@ export default function PublicShell({
         <footer className="public-footer bg-[#20220f] py-12 text-white/70">
           <div className="container flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
             <div className="flex items-center gap-3"><Image src="/images/logo.webp" alt="" width={52} height={52} className="rounded-full" /><div><strong className="block text-white">La Casa de los Primos</strong><span className="text-sm">Hotel y guardería canina</span></div></div>
-            <p className="text-sm">Zona Ruta Perimetral 102 y Belloni · Montevideo</p>
+            <div className="space-y-1 text-sm">
+              {settings.pickupAddress && <p>{settings.pickupAddress}</p>}
+              {settings.contactEmail && <a className="block hover:text-white" href={"mailto:" + settings.contactEmail}>{settings.contactEmail}</a>}
+            </div>
           </div>
         </footer>
-        <a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent("Hola, quiero consultar disponibilidad para mi perro.")}`} aria-label="Consultar por WhatsApp"
+        <a href={whatsappLink(settings.whatsappNumber, "Hola, quiero consultar disponibilidad para mi perro.")} aria-label="Consultar por WhatsApp"
           className="public-whatsapp fixed bottom-5 right-5 z-50 rounded-full bg-[#25D366] px-5 py-4 font-black text-white shadow-xl">
           <MessageCircle className="sm:hidden" size={25}/>
           <span className="hidden sm:inline">WhatsApp</span>

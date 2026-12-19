@@ -10,6 +10,7 @@ import {
 import { PrismaService } from "./prisma.service";
 import { Prisma } from "@prisma/client";
 import { createHash } from "crypto";
+import { OrderEmailService, validEmail } from "./order-email.service";
 
 import {
   publicPriceCents,
@@ -39,7 +40,8 @@ type CheckoutDto = {
 export class CheckoutController {
 
   constructor(
-    private readonly prisma: PrismaService
+    private readonly prisma: PrismaService,
+    private readonly emails: OrderEmailService
   ) {}
 
   private async calculate(
@@ -69,6 +71,15 @@ export class CheckoutController {
       throw new BadRequestException(
         "Método de entrega no válido"
       );
+    }
+
+    const settings = await db.storeSettings.findUniqueOrThrow({ where: { id: "store" } });
+
+    if (body.deliveryMethod === "PICKUP" && !settings.pickupEnabled) {
+      throw new BadRequestException("El retiro en el local no está habilitado.");
+    }
+    if (body.deliveryMethod === "DELIVERY" && !settings.deliveryConsultationEnabled) {
+      throw new BadRequestException("La consulta de envíos no está habilitada.");
     }
 
     if (!body.items.length || body.items.length > 100) {
@@ -218,6 +229,7 @@ export class CheckoutController {
     discountAmount: Prisma.Decimal;
     total: Prisma.Decimal;
     paymentMethod: string | null;
+    transferInstructions: Prisma.JsonValue | null;
   }) {
     return {
       orderId: order.id,
@@ -226,7 +238,8 @@ export class CheckoutController {
       paymentMethod: order.paymentMethod,
       subtotal: Number(order.subtotal),
       discountAmount: Number(order.discountAmount),
-      total: Number(order.total)
+      total: Number(order.total),
+      transferInstructions: order.status === "PENDING_PAYMENT" ? order.transferInstructions : null
     };
   }
 
@@ -282,13 +295,6 @@ export class CheckoutController {
     const customerPhone = clean(body.customerPhone, 40, true);
     const customerEmail = clean(body.customerEmail, 254);
     const notes = clean(body.notes, 1000);
-
-    if (
-      customerEmail &&
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)
-    ) {
-      throw new BadRequestException("Correo no válido");
-    }
 
     const checkoutKey = body.checkoutKey;
 
@@ -346,12 +352,32 @@ export class CheckoutController {
       return this.receipt(existing);
     }
 
+    // Los pedidos previos siguen siendo recuperables con la misma clave,
+    // pero toda compra nueva requiere un correo válido.
+    if (!validEmail(customerEmail)) {
+      throw new BadRequestException("Ingresá un correo electrónico válido para recibir la confirmación.");
+    }
+
     try {
 
       const order = await this.prisma.$transaction(
         async tx => {
 
           const quote = await this.calculate(body, tx);
+
+          const settings = await tx.storeSettings.findUniqueOrThrow({ where: { id: "store" } });
+          if (!validEmail(settings.contactEmail)) {
+            throw new ServiceUnavailableException("La tienda todavía no configuró su correo de pedidos. Consultá por WhatsApp.");
+          }
+          const transferInstructions = settings.transferInstructionsEnabled ? {
+            bankName: settings.bankName,
+            accountHolder: settings.bankAccountHolder,
+            accountNumber: settings.bankAccountNumber,
+            accountType: settings.bankAccountType,
+            currency: "UYU",
+            whatsappNumber: settings.whatsappNumber,
+            notes: settings.transferNotes
+          } : undefined;
 
           if (
             Math.round(expectedTotal * 100) !==
@@ -386,16 +412,17 @@ export class CheckoutController {
             }
           }
 
-          return tx.order.create({
+          const created = await tx.order.create({
             data: {
               checkoutKey,
               checkoutFingerprint: fingerprint,
               customerName,
               customerPhone,
-              customerEmail: customerEmail || null,
+              customerEmail,
               notes: notes || null,
               deliveryMethod: "PICKUP",
               paymentMethod: "TRANSFER",
+              transferInstructions,
               status: "PENDING_PAYMENT",
               subtotal: quote.subtotal,
               discountPercent: quote.discountPercent,
@@ -411,8 +438,13 @@ export class CheckoutController {
                   subtotal: item.subtotal
                 }))
               }
-            }
+            },
+            include: { items: true }
           });
+          // Los dos avisos quedan guardados junto con el pedido y la reserva de stock.
+          // No se contacta al SMTP en esta transacción.
+          await this.emails.enqueue(tx, created, settings);
+          return created;
         },
         {
           isolationLevel:
