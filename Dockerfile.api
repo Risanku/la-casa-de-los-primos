@@ -6,14 +6,14 @@ RUN apt-get update \
 ENV PRISMA_SKIP_POSTINSTALL_GENERATE=true
 
 FROM base AS manifests
-COPY package.json package-lock.json ./
-COPY apps/api/package.json ./apps/api/package.json
-COPY apps/web/package.json ./apps/web/package.json
+COPY --chown=node:node package.json package-lock.json ./
+COPY --chown=node:node apps/api/package.json ./apps/api/package.json
+COPY --chown=node:node apps/web/package.json ./apps/web/package.json
 
 FROM manifests AS build
 RUN npm ci --workspace apps/api --include-workspace-root --no-audit --no-fund
 COPY --chown=node:node prisma ./prisma
-COPY apps/api ./apps/api
+COPY --chown=node:node apps/api ./apps/api
 RUN npx --no-install prisma generate \
     && npm run build -w apps/api \
     && test -f apps/api/dist/main.js \
@@ -22,6 +22,7 @@ RUN npx --no-install prisma generate \
 # Herramientas de migración y seed, no expuestas por HTTP.
 FROM build AS tools
 USER node
+RUN test -r package.json && test -r apps/api/package.json && test -r prisma/schema.prisma
 CMD ["npx", "--no-install", "prisma", "migrate", "deploy"]
 
 FROM manifests AS proddeps
@@ -30,9 +31,9 @@ RUN npm ci --omit=dev --omit=optional --workspace apps/api --include-workspace-r
 
 FROM base AS runtime
 ENV NODE_ENV=production PORT=4000
-COPY --from=proddeps /app/package.json ./package.json
+COPY --from=proddeps --chown=node:node /app/package.json ./package.json
 COPY --from=proddeps /app/node_modules ./node_modules
-COPY --from=proddeps /app/apps/api/package.json ./apps/api/package.json
+COPY --from=proddeps --chown=node:node /app/apps/api/package.json ./apps/api/package.json
 COPY --from=proddeps /app/apps/api/node_modules ./apps/api/node_modules
 COPY --from=build /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=build /app/apps/api/dist ./apps/api/dist
