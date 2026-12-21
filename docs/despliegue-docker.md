@@ -35,7 +35,7 @@ prueba de este Compose. PostgreSQL no publica ningún puerto.
 
 ## Producción (pendiente de autorización y ampliación de disco)
 
-Crear .env.production a partir de la plantilla con secretos propios, de
+Crear `.env.production` a partir de `env.production.example` con secretos propios, de
 permisos 600. Usar nombre de proyecto primos. Las claves de contraseña de DB
 deben ser hexadecimales aleatorias para poder incluirlas en DATABASE_URL.
 El cambio de URL del frontend o bandera de checkout requiere reconstruir web.
