@@ -1,15 +1,8 @@
 node_modules/
 .next/
 dist/
-.env
-.env.local
+.env*
 *.log
 uploads/
-
-
-.env.example.local-backup
-
 *.tsbuildinfo
-.env.docker.local
-.env.production
 *.dump

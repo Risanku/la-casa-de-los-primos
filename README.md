@@ -11,7 +11,7 @@ Web comercial, tienda y administración para hotel y guardería canina.
 
 ## Inicio local
 
-1. Copiar `.env.example` a `.env` y completar los valores. Generar un `JWT_SECRET` propio con `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` y guardarlo en `.env`.
+1. Copiar `env.example` a `.env` y completar los valores. Generar un `JWT_SECRET` propio con `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` y guardarlo en `.env`.
 2. Ejecutar `npm install`.
 3. Crear la base PostgreSQL `casa_primos`.
 4. Ejecutar `npm run db:generate`, `npm run db:migrate` y `npm run db:seed`.
