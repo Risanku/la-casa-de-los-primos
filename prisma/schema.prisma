@@ -93,7 +93,7 @@ model StoreSettings {
   id                          String   @id @default("store")
   whatsappNumber              String   @default("59892188981")
   instagramUrl                String   @default("https://www.instagram.com/la_casadelos_primos/")
-  contactEmail                String   @default("")
+  contactEmail                String   @default("info@lacasadelosprimos.com.uy")
   pickupEnabled               Boolean  @default(true)
   pickupAddress               String   @default("Zona Ruta Perimetral 102 y Belloni, Montevideo.")
   pickupNotes                 String   @default("")
