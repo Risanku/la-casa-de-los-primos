@@ -47,6 +47,15 @@ barra final). No modificar la configuración BAS ni publicar puertos API/DB
 directamente. Configurar HTTPS, límites de solicitudes y cuerpo, y revisar el
 estado de dependencias y autenticación antes de abrir el dominio.
 
+La API limita por IP el login a 8 solicitudes cada 15 minutos y la cotización a
+60 solicitudes por minuto. Al exceder el límite responde 429 con `Retry-After`.
+Los contadores se guardan en memoria por instancia y se reinician al reiniciar la API.
+En srv01-fede, configurar `TRUSTED_PROXY_ADDRESSES` con las IP o CIDR de los
+proxies controlados que agregan la IP de origen a `X-Forwarded-For`. Verificar que
+el proxy de entrada limpie los encabezados recibidos del cliente y que el puerto
+de la API quede accesible solo para el proxy. Sin esta variable, la API usa la IP
+de la conexión directa para contabilizar las solicitudes.
+
 La imagen de herramientas contiene Prisma CLI y se ejecuta solo para migraciones.
 La API intenta excluir las dependencias de desarrollo mediante npm ci --omit=dev.
 Revisar las dependencias finales de las imágenes antes del despliegue.
