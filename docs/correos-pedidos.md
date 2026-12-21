@@ -1,7 +1,9 @@
 # Correos de pedidos
 
-En Administración > Configuración, el correo comercial es obligatorio y recibe los
-avisos de cada compra nueva. Cada comprador debe indicar también su correo.
+En Administración > Configuración > Correo de contacto y nuevos pedidos, ingresar
+la casilla que recibirá los avisos. Puede ser Gmail u otro proveedor. La tienda
+también muestra esa dirección como contacto comercial. Cada comprador recibe la
+confirmación en el correo que ingresa al hacer el pedido.
 
 Un pedido confirmado guarda ambos avisos en la misma transacción que la reserva de
 stock. El correo al cliente confirma recepción, no pago. El aviso de la tienda
@@ -17,25 +19,23 @@ Los mensajes en estado PREVIEW no se enviarán al cambiar a SMTP.
 
 ## Envío real
 
-Configurar estas variables en el .env privado del backend (o el entorno del
-servicio). No subir contraseñas a Git. Los valores son ejemplos de formato,
-no credenciales ni un servidor real:
+En `srv01-fede`, configurar estas variables en el entorno del servicio. Guardar
+`SMTP_PASS` desde el archivo privado de la casilla que entregó Juan, según el
+procedimiento del servidor.
 
 ```dotenv
 ORDER_EMAIL_MODE=preview
-SMTP_HOST=
+SMTP_HOST=mail.eryops.uy
 SMTP_PORT=587
-SMTP_USER=
+SMTP_USER=info@lacasadelosprimos.com.uy
 SMTP_PASS=
-SMTP_FROM=
+SMTP_FROM=info@lacasadelosprimos.com.uy
 ```
 
-Una vez elegido el servicio de correo, completar los datos SMTP suministrados
-por el proveedor. SMTP_FROM debe ser una dirección habilitada para el remitente.
-Para el puerto 465 se usa TLS implícito; en otros puertos se exige STARTTLS.
-Cambiar ORDER_EMAIL_MODE a smtp únicamente para activar el envío real y reiniciar
-la API. El aviso al administrador se dirige al correo comercial guardado en la web.
-No se necesita configurar ni exponer una clave de correo en el panel.
+La app exige STARTTLS en el puerto 587. Tanto los avisos de la tienda como las
+confirmaciones de los compradores salen de `info@lacasadelosprimos.com.uy`. En
+`SMTP_FROM` va la dirección sola. La app agrega el nombre La Casa de los Primos.
+Cambiar `ORDER_EMAIL_MODE` a `smtp` y reiniciar la API al habilitar el envío real.
 
 Las compras creadas en modo SMTP se encolan aunque el servidor no esté disponible.
 La API procesa la cola cada 15 segundos, con hasta seis intentos espaciados. Los

@@ -115,7 +115,7 @@ export default function AdminSettings({ api }: Props) {
                 </Field>
                 <Field label="Correo de contacto y nuevos pedidos">
                   <input required type="email" maxLength={254} value={form.contactEmail} onChange={e=>set("contactEmail", e.target.value)} className={inputClass} placeholder="correo@ejemplo.com"/>
-                  <span className="mt-2 block text-xs font-normal text-black/60">Obligatorio. También recibe el aviso de cada nuevo pedido.</span>
+                  <span className="mt-2 block text-xs font-normal text-black/60">Podés usar un Gmail u otra casilla. Se muestra como contacto de la tienda y recibe el aviso de cada pedido.</span>
                 </Field>
                 <Field label="Instagram">
                   <input required type="url" maxLength={200} value={form.instagramUrl} onChange={e=>set("instagramUrl", e.target.value)} className={inputClass}/>
