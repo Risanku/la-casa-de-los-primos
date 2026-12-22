@@ -56,7 +56,7 @@ export default function HomeCarousel() {
 
   return (
     <section
-      className="public-hero relative isolate min-h-[690px] overflow-hidden bg-[#303216] text-[#fffbed] md:min-h-[760px]"
+      className="public-hero relative isolate min-h-[690px] overflow-hidden bg-[#3f4a22] text-[#f6f1e5] md:min-h-[760px]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
@@ -80,7 +80,7 @@ export default function HomeCarousel() {
             className="object-cover object-center"
             sizes="100vw"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#20220f]/95 via-[#303216]/75 to-[#303216]/15" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#252c19]/95 via-[#3f4a22]/75 to-[#3f4a22]/15" />
           <div className="hero-content container relative flex min-h-[690px] items-center py-24 md:min-h-[760px]">
             <div className="max-w-3xl">
               <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/20 px-4 py-2 text-sm font-bold backdrop-blur">
@@ -94,11 +94,11 @@ export default function HomeCarousel() {
               </p>
               <div className="mt-9 flex flex-wrap gap-3">
                 {slide.href.startsWith("/") ? (
-                  <Link href={slide.href} className="button bg-[#fffbed] text-[#303216]">
+                  <Link href={slide.href} className="button bg-[#f6f1e5] text-[#3f4a22]">
                     {slide.action} <ArrowRight size={18} />
                   </Link>
                 ) : (
-                  <a href={slide.href === "whatsapp" ? whatsappLink(settings.whatsappNumber, "Hola, quiero consultar disponibilidad para el hotel canino.") : slide.href} className="button bg-[#fffbed] text-[#303216]">
+                  <a href={slide.href === "whatsapp" ? whatsappLink(settings.whatsappNumber, "Hola, quiero consultar disponibilidad para el hotel canino.") : slide.href} className="button bg-[#f6f1e5] text-[#3f4a22]">
                     {slide.action} <ArrowRight size={18} />
                   </a>
                 )}
@@ -119,7 +119,7 @@ export default function HomeCarousel() {
           <button
             type="button"
             onClick={previous}
-            className="grid size-11 place-items-center rounded-full border border-white/30 bg-black/25 text-white backdrop-blur transition hover:bg-white hover:text-[#303216]"
+            className="grid size-11 place-items-center rounded-full border border-white/30 bg-black/25 text-white backdrop-blur transition hover:bg-white hover:text-[#3f4a22]"
             aria-label="Banner anterior"
           >
             <ArrowLeft size={19} />
@@ -127,7 +127,7 @@ export default function HomeCarousel() {
           <button
             type="button"
             onClick={next}
-            className="grid size-11 place-items-center rounded-full border border-white/30 bg-black/25 text-white backdrop-blur transition hover:bg-white hover:text-[#303216]"
+            className="grid size-11 place-items-center rounded-full border border-white/30 bg-black/25 text-white backdrop-blur transition hover:bg-white hover:text-[#3f4a22]"
             aria-label="Banner siguiente"
           >
             <ArrowRight size={19} />

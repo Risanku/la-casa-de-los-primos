@@ -41,7 +41,7 @@ export default function PublicShell({
 
   return (
     <>
-        <header className="public-header sticky top-0 z-50 border-b border-black/10 bg-[#f7f1df]/95 backdrop-blur">
+        <header className="public-header sticky top-0 z-50 border-b border-black/10 bg-[#f6f1e5]/95 backdrop-blur">
           <div className="container flex h-20 items-center justify-between">
             <Link href="/" className="flex items-center gap-3">
               <Image src="/images/logo.webp" alt="La Casa de los Primos" width={58} height={58} className="rounded-full" priority />
@@ -55,6 +55,7 @@ export default function PublicShell({
               <Link href="/#productos-destacados">Destacados</Link>
               <Link href="/#servicios">Hotel y guardería</Link>
               <Link href="/#nosotros">Nosotros</Link>
+              <Link href="/#tarifas">Tarifas</Link>
               <Link href="/#contacto">Contacto</Link>
             </nav>
             <div className="flex items-center gap-1">
@@ -76,7 +77,7 @@ export default function PublicShell({
             <nav
               id="mobile-navigation"
               aria-label="Navegación móvil"
-              className="border-t border-black/10 bg-[#f7f1df] lg:hidden"
+              className="border-t border-black/10 bg-[#f6f1e5] lg:hidden"
             >
               <div className="container grid gap-1 py-3">
                 {[
@@ -103,7 +104,7 @@ export default function PublicShell({
           )}
         </header>
         {children}
-        <footer className="public-footer bg-[#20220f] py-12 text-white/70">
+        <footer className="public-footer bg-[#252c19] py-12 text-white/70">
           <div className="container flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
             <div className="flex items-center gap-3"><Image src="/images/logo.webp" alt="" width={52} height={52} className="rounded-full" /><div><strong className="block text-white">La Casa de los Primos</strong><span className="text-sm">Hotel y guardería canina</span></div></div>
             <div className="space-y-1 text-sm">

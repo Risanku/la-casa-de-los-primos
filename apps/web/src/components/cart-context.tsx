@@ -178,11 +178,11 @@ export function CartButton() {
     <Link
       href="/carrito"
       aria-label={`Carrito: ${count} productos`}
-      className="relative rounded-full bg-[#77772f] p-3 text-white"
+      className="relative rounded-full bg-[#606b35] p-3 text-white"
     >
       <ShoppingBag size={20}/>
       {count > 0 && (
-        <span className="absolute -right-1 -top-1 grid min-h-5 min-w-5 place-items-center rounded-full bg-[#303216] px-1 text-xs font-black text-white">
+        <span className="absolute -right-1 -top-1 grid min-h-5 min-w-5 place-items-center rounded-full bg-[#3f4a22] px-1 text-xs font-black text-white">
           {count}
         </span>
       )}

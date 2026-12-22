@@ -20,7 +20,7 @@ export default function CartPage() {
 
       <Link
         href="/tienda"
-        className="inline-flex items-center gap-2 font-bold text-[#77772f]"
+        className="inline-flex items-center gap-2 font-bold text-[#606b35]"
       >
         <ArrowLeft size={18}/> Seguir comprando
       </Link>
@@ -33,7 +33,7 @@ export default function CartPage() {
         <p className="mt-8">Cargando carrito...</p>
       ) : cart.length === 0 ? (
         <div className="cart-empty mt-10 rounded-[2rem] bg-white p-12 text-center shadow-soft">
-          <ShoppingBag size={54} className="mx-auto text-[#77772f]"/>
+          <ShoppingBag size={54} className="mx-auto text-[#606b35]"/>
           <h2 className="mt-5 text-2xl font-black">
             Tu carrito esta vacio
           </h2>
@@ -42,7 +42,7 @@ export default function CartPage() {
           </p>
           <Link
             href="/tienda"
-            className="button mt-6 bg-[#77772f] text-white"
+            className="button mt-6 bg-[#606b35] text-white"
           >
             Ver productos
           </Link>
@@ -57,7 +57,7 @@ export default function CartPage() {
                 key={product.id}
                 className="cart-item flex flex-wrap items-center gap-5 rounded-[2rem] bg-white p-5 shadow-soft"
               >
-                <div className="cart-image grid size-24 shrink-0 place-items-center overflow-hidden rounded-2xl bg-[#ded1ae]">
+                <div className="cart-image grid size-24 shrink-0 place-items-center overflow-hidden rounded-2xl bg-[#e4e7d6]">
                   {product.imageUrl ? (
                     <img
                       src={product.imageUrl}
@@ -65,7 +65,7 @@ export default function CartPage() {
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <ShoppingBag className="text-[#77772f]"/>
+                    <ShoppingBag className="text-[#606b35]"/>
                   )}
                 </div>
 
@@ -106,7 +106,7 @@ export default function CartPage() {
                 </div>
 
                 <div className="cart-item-total ml-auto text-right">
-                  <strong className="block text-xl text-[#77772f]">
+                  <strong className="block text-xl text-[#606b35]">
                     {money(product.price*product.quantity)}
                   </strong>
 
@@ -159,7 +159,7 @@ export default function CartPage() {
 
             <Link
               href="/checkout"
-              className="button mt-6 w-full bg-[#77772f] text-white"
+              className="button mt-6 w-full bg-[#606b35] text-white"
             >
               Continuar compra
             </Link>

@@ -91,7 +91,7 @@ export default function FeaturedProductsCarousel() {
     }
   }
 
-  return <section id="productos-destacados" className="public-featured bg-[#e9e1ca] py-20">
+  return <section id="productos-destacados" className="public-featured bg-[#e4e7d6] py-20">
     <div className="container">
       <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
         <div><span className="eyebrow">Productos destacados</span><h2 className="display mt-3 text-4xl font-bold md:text-6xl">Elegidos para consentirlos</h2></div>
@@ -108,14 +108,14 @@ export default function FeaturedProductsCarousel() {
             title={autoPaused
               ? "Reanudar"
               : "Pausar"}
-            className="grid size-11 shrink-0 place-items-center rounded-full border border-black/15 bg-white transition hover:bg-[#f7f1df] disabled:opacity-40"
+            className="grid size-11 shrink-0 place-items-center rounded-full border border-black/15 bg-white transition hover:bg-[#f6f1e5] disabled:opacity-40"
           >
             {autoPaused
               ? <Play size={17}/>
               : <Pause size={17}/>}
           </button>
 
-          <Link href="/tienda" className="button ml-2 bg-[#303216] text-white">Ver tienda <ShoppingBag size={18}/></Link>
+          <Link href="/tienda" className="button ml-2 bg-[#3f4a22] text-white">Ver tienda <ShoppingBag size={18}/></Link>
         </div>
       </div>
       {error ? <p className="mt-8 text-black/65">No se pudo cargar el catálogo.</p> :
