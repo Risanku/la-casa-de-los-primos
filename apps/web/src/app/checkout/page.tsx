@@ -151,7 +151,7 @@ export default function CheckoutPage() {
     : total;
 
   const inputClass =
-    "mt-2 w-full rounded-xl border border-black/15 bg-[#fffbed] px-4 py-3 outline-none focus:border-[#77772f]";
+    "mt-2 w-full rounded-xl border border-black/15 bg-[#f6f1e5] px-4 py-3 outline-none focus:border-[#606b35]";
 
   const canSubmit =
     CHECKOUT_ENABLED &&
@@ -313,7 +313,7 @@ export default function CheckoutPage() {
 
           <CheckCircle2
             size={64}
-            className="mx-auto text-[#77772f]"
+            className="mx-auto text-[#606b35]"
           />
 
           <h1 className="display mt-5 text-4xl font-bold">
@@ -324,11 +324,11 @@ export default function CheckoutPage() {
             Gracias por comprar en La Casa de los Primos.
           </p>
 
-          <div className="mt-6 rounded-2xl bg-[#f7f1df] p-5">
+          <div className="mt-6 rounded-2xl bg-[#f6f1e5] p-5">
             <p className="text-sm text-black/60">
               Número de pedido
             </p>
-            <strong className="mt-2 block text-3xl text-[#77772f]">
+            <strong className="mt-2 block text-3xl text-[#606b35]">
               #{receipt.orderNumber}
             </strong>
           </div>
@@ -339,7 +339,7 @@ export default function CheckoutPage() {
               <strong>{money(receipt.subtotal)}</strong>
             </div>
 
-            <div className="flex justify-between gap-3 text-[#77772f]">
+            <div className="flex justify-between gap-3 text-[#606b35]">
               <span>Descuento (10%)</span>
               <strong>- {money(receipt.discountAmount)}</strong>
             </div>
@@ -368,7 +368,7 @@ export default function CheckoutPage() {
                 </dl>
                 {receipt.transferInstructions.notes && <p className="whitespace-pre-line break-words">{receipt.transferInstructions.notes}</p>}
                 <p>Indicá el pedido #{receipt.orderNumber} al comunicar tu pago.</p>
-                <a className="button w-full bg-[#77772f] text-white"
+                <a className="button w-full bg-[#606b35] text-white"
                   href={whatsappLink(receipt.transferInstructions.whatsappNumber || settings.whatsappNumber, "Hola, quiero informar el pago del pedido #" + receipt.orderNumber + ".")}>
                   Enviar comprobante por WhatsApp
                 </a>
@@ -382,7 +382,7 @@ export default function CheckoutPage() {
 
           <Link
             href="/tienda"
-            className="button mt-6 w-full bg-[#77772f] text-white"
+            className="button mt-6 w-full bg-[#606b35] text-white"
           >
             Volver a la tienda
           </Link>
@@ -405,14 +405,14 @@ export default function CheckoutPage() {
       <main className="public-checkout container min-h-[65vh] py-20 text-center">
         <ShoppingBag
           size={55}
-          className="mx-auto text-[#77772f]"
+          className="mx-auto text-[#606b35]"
         />
         <h1 className="display mt-6 text-4xl font-bold">
           Tu carrito está vacío
         </h1>
         <Link
           href="/tienda"
-          className="button mt-6 bg-[#77772f] text-white"
+          className="button mt-6 bg-[#606b35] text-white"
         >
           Ir a la tienda
         </Link>
@@ -425,7 +425,7 @@ export default function CheckoutPage() {
 
       <Link
         href="/carrito"
-        className="inline-flex items-center gap-2 font-bold text-[#77772f]"
+        className="inline-flex items-center gap-2 font-bold text-[#606b35]"
       >
         <ArrowLeft size={18}/> Volver al carrito
       </Link>
@@ -451,7 +451,7 @@ export default function CheckoutPage() {
           <section className="checkout-section rounded-[2rem] bg-white p-6 shadow-soft md:p-8">
 
             <h2 className="flex items-center gap-3 text-2xl font-black">
-              <User className="text-[#77772f]"/>
+              <User className="text-[#606b35]"/>
               Datos personales
             </h2>
 
@@ -505,7 +505,7 @@ export default function CheckoutPage() {
           <section className="checkout-section rounded-[2rem] bg-white p-6 shadow-soft md:p-8">
 
             <h2 className="flex items-center gap-3 text-2xl font-black">
-              <Truck className="text-[#77772f]"/>
+              <Truck className="text-[#606b35]"/>
               Método de entrega
             </h2>
 
@@ -519,8 +519,8 @@ export default function CheckoutPage() {
               {(settings.pickupEnabled || pending) && (
                 <button type="button" aria-pressed={deliveryMethod==="PICKUP"}
                   onClick={()=>setDeliveryMethod("PICKUP")}
-                  className={`rounded-2xl border-2 p-5 text-left ${deliveryMethod==="PICKUP" ? "border-[#77772f] bg-[#f7f1df]" : "border-black/10"}`}>
-                  <Store className="text-[#77772f]"/>
+                  className={`rounded-2xl border-2 p-5 text-left ${deliveryMethod==="PICKUP" ? "border-[#606b35] bg-[#f6f1e5]" : "border-black/10"}`}>
+                  <Store className="text-[#606b35]"/>
                   <strong className="mt-3 block">Retiro en el local</strong>
                   <span className="mt-2 block text-sm text-black/55">Sin costo de envío</span>
                 </button>
@@ -528,8 +528,8 @@ export default function CheckoutPage() {
               {settings.deliveryConsultationEnabled && (
                 <button type="button" aria-pressed={deliveryMethod==="DELIVERY"}
                   onClick={()=>setDeliveryMethod("DELIVERY")}
-                  className={`rounded-2xl border-2 p-5 text-left ${deliveryMethod==="DELIVERY" ? "border-[#77772f] bg-[#f7f1df]" : "border-black/10"}`}>
-                  <Truck className="text-[#77772f]"/>
+                  className={`rounded-2xl border-2 p-5 text-left ${deliveryMethod==="DELIVERY" ? "border-[#606b35] bg-[#f6f1e5]" : "border-black/10"}`}>
+                  <Truck className="text-[#606b35]"/>
                   <strong className="mt-3 block">Consultar envío</strong>
                   <span className="mt-2 block text-sm text-black/55">Costo y disponibilidad a consultar</span>
                 </button>
@@ -539,17 +539,17 @@ export default function CheckoutPage() {
             {!settings.pickupEnabled && !settings.deliveryConsultationEnabled && !pending ? (
               <p className="mt-6 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">Por el momento no hay métodos de entrega habilitados.</p>
             ) : deliveryMethod==="DELIVERY" ? (
-              <div className="mt-6 rounded-xl bg-[#f7f1df] p-4">
+              <div className="mt-6 rounded-xl bg-[#f6f1e5] p-4">
                 <strong>Coordiná tu envío</strong>
                 <p className="mt-2 whitespace-pre-line break-words text-sm text-black/65">
                   {settings.deliveryNotes || "Consultá disponibilidad y costo de envío."}
                 </p>
                 <a href={whatsappLink(settings.whatsappNumber, "Hola, quiero consultar el costo y disponibilidad de envío de un pedido.")}
-                  className="button mt-4 bg-[#77772f] text-white">Consultar por WhatsApp</a>
+                  className="button mt-4 bg-[#606b35] text-white">Consultar por WhatsApp</a>
               </div>
             ) : (
-              <div className="mt-6 flex items-start gap-3 rounded-xl bg-[#f7f1df] p-4">
-                <MapPin size={22} className="shrink-0 text-[#77772f]"/>
+              <div className="mt-6 flex items-start gap-3 rounded-xl bg-[#f6f1e5] p-4">
+                <MapPin size={22} className="shrink-0 text-[#606b35]"/>
                 <div className="min-w-0">
                   <strong>La Casa de los Primos</strong>
                   <p className="mt-1 break-words text-sm text-black/60">{settings.pickupAddress}</p>
@@ -575,7 +575,7 @@ export default function CheckoutPage() {
           <section className="checkout-section rounded-[2rem] bg-white p-6 shadow-soft md:p-8">
 
             <h2 className="flex items-center gap-3 text-2xl font-black">
-              <CreditCard className="text-[#77772f]"/>
+              <CreditCard className="text-[#606b35]"/>
               Método de pago
             </h2>
 
@@ -587,13 +587,13 @@ export default function CheckoutPage() {
                 onClick={()=>setPaymentMethod("MERCADOPAGO")}
                 className={`checkout-payment flex w-full items-center gap-4 rounded-2xl border-2 p-5 text-left ${
                   paymentMethod==="MERCADOPAGO"
-                    ? "border-[#77772f] bg-[#f7f1df]"
+                    ? "border-[#606b35] bg-[#f6f1e5]"
                     : "border-black/10"
                 }`}
               >
                 <CreditCard
                   size={30}
-                  className="shrink-0 text-[#77772f]"
+                  className="shrink-0 text-[#606b35]"
                 />
                 <div className="flex-1">
                   <strong className="block">
@@ -614,23 +614,23 @@ export default function CheckoutPage() {
                 onClick={()=>setPaymentMethod("TRANSFER")}
                 className={`checkout-payment flex w-full items-center gap-4 rounded-2xl border-2 p-5 text-left ${
                   paymentMethod==="TRANSFER"
-                    ? "border-[#77772f] bg-[#f7f1df]"
+                    ? "border-[#606b35] bg-[#f6f1e5]"
                     : "border-black/10"
                 }`}
               >
                 <Landmark
                   size={30}
-                  className="shrink-0 text-[#77772f]"
+                  className="shrink-0 text-[#606b35]"
                 />
                 <div className="flex-1">
                   <strong className="block">
                     Transferencia bancaria
                   </strong>
-                  <span className="mt-1 block text-sm font-bold text-[#77772f]">
+                  <span className="mt-1 block text-sm font-bold text-[#606b35]">
                     10% de descuento
                   </span>
                 </div>
-                <span className="text-lg font-black text-[#77772f]">
+                <span className="text-lg font-black text-[#606b35]">
                   {money(transferPrice(total))}
                 </span>
               </button>
@@ -638,7 +638,7 @@ export default function CheckoutPage() {
             </div>
 
             {paymentMethod==="TRANSFER" && (
-              <div className="mt-5 rounded-xl bg-[#f7f1df] p-4 text-sm text-[#303216]">
+              <div className="mt-5 rounded-xl bg-[#f6f1e5] p-4 text-sm text-[#3f4a22]">
                 Ahorrás <strong>{money(discount)}</strong> pagando
                 mediante transferencia bancaria.
               </div>
@@ -666,7 +666,7 @@ export default function CheckoutPage() {
                 className="checkout-product flex items-center gap-3 border-b border-black/10 pb-4"
               >
 
-                <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-[#ded1ae]">
+                <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-[#e4e7d6]">
                   {product.imageUrl ? (
                     <img
                       src={product.imageUrl}
@@ -676,7 +676,7 @@ export default function CheckoutPage() {
                   ) : (
                     <ShoppingBag
                       size={20}
-                      className="text-[#77772f]"
+                      className="text-[#606b35]"
                     />
                   )}
                 </div>
@@ -716,7 +716,7 @@ export default function CheckoutPage() {
             </div>
 
             {paymentMethod==="TRANSFER" && (
-              <div className="flex justify-between font-bold text-[#77772f]">
+              <div className="flex justify-between font-bold text-[#606b35]">
                 <span>Descuento (10%)</span>
                 <span>- {money(discount)}</span>
               </div>
@@ -752,7 +752,7 @@ export default function CheckoutPage() {
           <button
             type="submit"
             disabled={!canSubmit}
-            className="button mt-6 w-full bg-[#77772f] text-white disabled:cursor-not-allowed disabled:opacity-50"
+            className="button mt-6 w-full bg-[#606b35] text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
             {submitting ? (
               <>
