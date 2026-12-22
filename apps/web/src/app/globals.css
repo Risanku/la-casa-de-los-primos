@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-:root { --olive:#77772f; --olive-dark:#303216; --cream:#f7f1df; --ink:#202117; --sand:#ded1ae; }
+:root { --olive:#606b35; --olive-dark:#3f4a22; --cream:#f6f1e5; --ink:#2d3023; --sand:#e4e7d6; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body { margin:0; background:var(--cream); color:var(--ink); font-family:Arial, Helvetica, sans-serif; }
@@ -9,7 +9,7 @@ body { margin:0; background:var(--cream); color:var(--ink); font-family:Arial, H
 .eyebrow { font-size:.78rem; font-weight:900; letter-spacing:.2em; text-transform:uppercase; color:var(--olive); }
 .button { display:inline-flex; align-items:center; justify-content:center; gap:.55rem; border-radius:999px; padding:.9rem 1.25rem; font-weight:800; transition:.2s; }
 .button:hover { transform:translateY(-2px); }
-.shadow-soft { box-shadow:0 24px 70px rgba(48,50,22,.14); }
+.shadow-soft { box-shadow:0 24px 70px rgba(63,74,34,.14); }
 .input { margin-top:.5rem; width:100%; border-radius:.75rem; border:1px solid rgba(0,0,0,.15); padding:.75rem 1rem; font-weight:400; }
 .input:focus { outline:2px solid var(--olive); outline-offset:1px; }
 
@@ -149,7 +149,7 @@ body { margin:0; background:var(--cream); color:var(--ink); font-family:Arial, H
     flex-direction: column;
     min-width: 0;
     border-radius: 14px;
-    box-shadow: 0 5px 18px rgba(48,50,22,.08);
+    box-shadow: 0 5px 18px rgba(63,74,34,.08);
   }
 
   .public-store .product-image,
@@ -403,7 +403,7 @@ body { margin:0; background:var(--cream); color:var(--ink); font-family:Arial, H
     gap: 10px;
     padding: 12px;
     border-radius: 16px;
-    box-shadow: 0 5px 18px rgba(48,50,22,.08);
+    box-shadow: 0 5px 18px rgba(63,74,34,.08);
   }
 
   .public-cart .cart-image {
@@ -478,7 +478,7 @@ body { margin:0; background:var(--cream); color:var(--ink); font-family:Arial, H
     min-width: 0;
     padding: 18px;
     border-radius: 18px;
-    box-shadow: 0 5px 18px rgba(48,50,22,.08);
+    box-shadow: 0 5px 18px rgba(63,74,34,.08);
   }
 
   .public-cart .cart-summary h2,
@@ -516,7 +516,7 @@ body { margin:0; background:var(--cream); color:var(--ink); font-family:Arial, H
   .public-checkout .checkout-section {
     padding: 16px;
     border-radius: 18px;
-    box-shadow: 0 5px 18px rgba(48,50,22,.08);
+    box-shadow: 0 5px 18px rgba(63,74,34,.08);
   }
 
   .public-checkout .checkout-section h2 {
