@@ -2,7 +2,7 @@ import Image from "next/image";
 import HomeCarousel from "../components/home-carousel";
 import FeaturedProductsCarousel from "../components/featured-products-carousel";
 import { StoreContactLink } from "../components/store-settings";
-import { ArrowRight, Bone, Check, Clock3, Heart, Home, ShieldCheck, Sparkles, Trees } from "lucide-react";
+import { ArrowRight, Bone, Check, Clock3, Download, Heart, Home, ShieldCheck, Sparkles, Trees } from "lucide-react";
 
 const gallery = [
   { src: "/images/small-dogs.webp", alt: "Grupo de perros chicos en el jardín", tall: true },
@@ -31,7 +31,7 @@ export default function HomePage() {
       </section>
 
       <section id="servicios" className="container py-24">
-        <div className="max-w-3xl"><span className="eyebrow">Nuestros servicios</span><h2 className="display mt-4 text-5xl font-bold md:text-6xl">Cuidado que se siente como en casa</h2><p className="mt-5 max-w-2xl text-lg leading-8 text-black/60">Cada perro tiene su personalidad y sus tiempos. Organizamos los grupos y los espacios para que su estadía sea segura, natural y feliz.</p></div>
+        <div className="max-w-3xl"><span className="eyebrow">Nuestros servicios</span><h2 className="display mt-4 text-5xl font-bold md:text-6xl">Cuidado que se siente como en casa</h2><p className="mt-5 max-w-2xl text-lg leading-8 text-black/60">Cada perro tiene su personalidad y sus tiempos. Organizamos los grupos y los espacios para que su estadía sea segura, natural y feliz.</p><a href="/folleto-la-casa-de-los-primos.pdf" download="Folleto_La_Casa_de_los_Primos.pdf" className="button mt-6 border border-[#606b35] text-[#606b35] hover:bg-[#e4e7d6] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#606b35]"><Download size={18} aria-hidden="true" /> Descargar folleto PDF</a></div>
         <div className="mt-12 grid gap-5 lg:grid-cols-3">
           {[
             { icon: Home, title: "Guardería y día de campo", text: "Una jornada de recreación, actividad y socialización. Incluye traslado de ida y vuelta según disponibilidad de zona y recorrido; también podés traerlo y retirarlo directamente.", message: "Hola, quiero consultar por la guardería y día de campo." },
