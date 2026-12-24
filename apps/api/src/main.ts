@@ -3,6 +3,7 @@ import { NestExpressApplication } from "@nestjs/platform-express";
 import { rateLimit } from "express-rate-limit";
 import { join } from "path";
 import { AppModule } from "./app.module";
+import { CHECKOUT_WINDOW_MS, CHECKOUT_REQUEST_LIMIT } from "./checkout-policy";
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -28,6 +29,15 @@ async function bootstrap() {
     standardHeaders: "draft-8",
     legacyHeaders: false,
     message: { statusCode: 429, message: "Demasiadas consultas de precio. Probá de nuevo en un momento." },
+  }));
+
+  // Solo la confirmación de pedidos, sin afectar la cotización ni el webhook.
+  express.post(`/${prefix}/checkout`, rateLimit({
+    windowMs: CHECKOUT_WINDOW_MS,
+    limit: CHECKOUT_REQUEST_LIMIT,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: { statusCode: 429, message: "Demasiados intentos de pedido. Probá nuevamente en unos minutos o consultá por WhatsApp." },
   }));
 
   app.useStaticAssets(join(process.cwd(), "uploads"), { prefix: "/uploads/" });

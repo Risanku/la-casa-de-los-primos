@@ -153,6 +153,8 @@ export default function CheckoutPage() {
   const inputClass =
     "mt-2 w-full rounded-xl border border-black/15 bg-[#f6f1e5] px-4 py-3 outline-none focus:border-[#606b35]";
 
+  const exceedsOrderLimits = count > 10 || cart.some(product => product.quantity > 5);
+
   const canSubmit =
     CHECKOUT_ENABLED &&
     attemptReady &&
@@ -165,7 +167,8 @@ export default function CheckoutPage() {
         Boolean(settings.contactEmail.trim()) &&
         paymentMethod === "TRANSFER" &&
         deliveryMethod === "PICKUP" &&
-        cart.length > 0
+        cart.length > 0 &&
+        !exceedsOrderLimits
       )
     );
 
@@ -248,7 +251,8 @@ export default function CheckoutPage() {
             typeof message === "string" &&
             (
               message.startsWith("Los precios cambiaron") ||
-              message.startsWith("Stock insuficiente")
+              message.startsWith("Stock insuficiente") ||
+              message.startsWith("No podemos aceptar otro pedido con estos datos")
             )
           );
 
@@ -737,6 +741,12 @@ export default function CheckoutPage() {
                 Reintentá para recuperar su resultado sin duplicarlo.
               </p>
             </div>
+          )}
+
+          {!pending && exceedsOrderLimits && (
+            <p className="mt-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-900" role="status">
+              Podés pedir hasta 10 unidades en total y 5 por variante. Para cantidades mayores, consultá por WhatsApp.
+            </p>
           )}
 
           {error && (
