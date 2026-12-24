@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createHmac } from "node:crypto";
+import { cents, checkoutUrl, paymentDecision, validSignature, type RemoteOrder } from "../apps/api/src/mercadopago-policy.ts";
+
+const remote: RemoteOrder = {
+  id: "ORDTST01KS5AJ6HTK2HRQ3XJ3C2JCKP9", external_reference: "local123",
+  type: "online", currency: "UYU", country_code: "URY", user_id: "1234",
+  total_amount: "1130.00", total_paid_amount: "1130.00", status: "processed",
+  status_detail: "accredited", last_updated_date: "2026-12-24T20:00:00.000Z"
+};
+const expected = { id: "local123", total: 113000, seller: "1234", remoteId: remote.id };
+test("only accredited full payment is paid", () => {
+  assert.equal(paymentDecision(remote, expected), "PAID");
+  assert.equal(paymentDecision({ ...remote, total_paid_amount: "1129.99" }, expected), "REVIEW");
+  assert.equal(paymentDecision({ ...remote, status_detail: "partially_refunded" }, expected), "REVIEW");
+});
+test("reject different currency, seller, order, amount and remote id", () => {
+  for (const change of [{currency:"USD"}, {country_code:"ARG"}, {user_id:"1235"}, {external_reference:"other"}, {total_amount:"1"}, {id:"ORD123456789"}, {last_updated_date:"invalid"}]) {
+    assert.equal(paymentDecision({...remote, ...change}, expected), "INVALID");
+  }
+});
+test("release stock only on confirmed terminal unpaid state", () => {
+  for (const status of ["canceled", "expired"]) {
+    assert.equal(paymentDecision({...remote, status, total_paid_amount:"0.00"}, expected), "CANCELLED");
+    assert.equal(paymentDecision({...remote, status}, expected), "REVIEW");
+  }
+  for (const status of ["refunded", "charged_back", "failed"]) assert.equal(paymentDecision({...remote, status, total_paid_amount:"0.00"}, expected), "REVIEW");
+  assert.equal(paymentDecision({...remote, status:"processing"}, expected), "PENDING");
+});
+test("strict amount conversion", () => {
+  assert.equal(cents("0.01"), 1);
+  assert.equal(cents("1130"), 113000);
+  for (const value of [null, 1, "1e3", "-1", "1.001", "NaN", " 1"]) assert.equal(cents(value), null);
+});
+test("only HTTPS checkout hosted in Uruguay", () => {
+  assert.ok(checkoutUrl("https://www.mercadopago.com.uy/checkout/v1/redirect?order_id=x"));
+  for (const url of ["http://www.mercadopago.com.uy/checkout/x","https://www.mercadopago.com.uy.evil.test/checkout/x","https://x@www.mercadopago.com.uy/checkout/x","https://www.mercadopago.com.uy:8443/checkout/x","https://www.mercadopago.com.uy/other"]) assert.equal(checkoutUrl(url), null);
+});
+test("HMAC signature accepts authentic notification only", () => {
+  const request = "some-request";
+  const ts = "1798142400000";
+  const secret = "unit-test-secret";
+  const hmac = createHmac("sha256", secret).update(`id:${remote.id.toLowerCase()};request-id:${request};ts:${ts};`).digest("hex");
+  const signature = `ts=${ts},v1=${hmac}`;
+  assert.ok(validSignature(remote.id, request, signature, secret));
+  assert.ok(!validSignature(remote.id, "other", signature, secret));
+  assert.ok(!validSignature(remote.id, request, signature, "wrong"));
+  assert.ok(!validSignature(remote.id, request, signature + ",ts=" + ts, secret));
+  assert.ok(!validSignature("ORD123456789", request, signature, secret));
+});

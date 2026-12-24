@@ -8,6 +8,7 @@ import { AuthController } from "./auth.controller";
 import { AuthGuard } from "./auth.guard";
 import { SettingsController } from "./settings.controller";
 import { OrderEmailService } from "./order-email.service";
+import { MercadoPagoService } from "./mercadopago.service";
 import { PrismaService } from "./prisma.service";
 
 @Module({
@@ -30,6 +31,7 @@ import { PrismaService } from "./prisma.service";
     }),
   ],
   controllers: [ProductsController, CheckoutController, AuthController, OrdersController, SettingsController],
-  providers: [PrismaService, AuthGuard, OrderEmailService],
+  providers: [PrismaService, AuthGuard, OrderEmailService, MercadoPagoService],
 })
 export class AppModule {}
+

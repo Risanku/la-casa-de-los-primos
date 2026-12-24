@@ -9,8 +9,10 @@ RUN npm ci --workspace apps/web --include-workspace-root --no-audit --no-fund
 COPY apps/web ./apps/web
 ARG NEXT_PUBLIC_API_URL=/api
 ARG NEXT_PUBLIC_ENABLE_TRANSFER_CHECKOUT=false
+ARG NEXT_PUBLIC_ENABLE_MERCADOPAGO_CHECKOUT=false
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_ENABLE_TRANSFER_CHECKOUT=$NEXT_PUBLIC_ENABLE_TRANSFER_CHECKOUT
+ENV NEXT_PUBLIC_ENABLE_MERCADOPAGO_CHECKOUT=$NEXT_PUBLIC_ENABLE_MERCADOPAGO_CHECKOUT
 ENV DOCKER_BUILD=true
 RUN npm run build -w apps/web \
     && test -f apps/web/.next/standalone/apps/web/server.js
@@ -25,3 +27,4 @@ RUN mkdir -p apps/web/.next/cache && chown -R node:node apps/web/.next/cache
 USER node
 EXPOSE 3000
 CMD ["node", "apps/web/server.js"]
+

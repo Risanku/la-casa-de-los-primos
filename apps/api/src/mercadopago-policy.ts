@@ -1,0 +1,67 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+export function validRemoteId(value: unknown): value is string {
+  return typeof value === "string" && /^ORD[A-Z0-9]{8,80}$/i.test(value);
+}
+
+export function validSignature(id: string, request: unknown, signature: unknown, secret: string): boolean {
+  if (!validRemoteId(id) || typeof request !== "string" || !/^[\w-]{1,128}$/.test(request) ||
+      typeof signature !== "string" || signature.length > 256 || !secret) return false;
+  const parts = signature.split(",").map(part => part.trim());
+  const ts = parts.filter(part => part.startsWith("ts="));
+  const v1 = parts.filter(part => part.startsWith("v1="));
+  if (parts.length !== 2 || ts.length !== 1 || v1.length !== 1 ||
+      !/^ts=\d{10,13}$/.test(ts[0]) || !/^v1=[a-fA-F0-9]{64}$/.test(v1[0])) return false;
+  // Older legitimate retries are allowed: always re-fetch authoritative state and apply monotonically.
+  const manifest = `id:${id.toLowerCase()};request-id:${request};ts:${ts[0].slice(3)};`;
+  const digest = createHmac("sha256", secret).update(manifest).digest();
+  return timingSafeEqual(digest, Buffer.from(v1[0].slice(3), "hex"));
+}
+
+export function cents(value: unknown): number | null {
+  if (typeof value !== "string" || !/^\d{1,12}(?:\.\d{1,2})?$/.test(value)) return null;
+  const [whole, fraction = ""] = value.split(".");
+  const result = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+  return Number.isSafeInteger(result) ? result : null;
+}
+
+export function checkoutUrl(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol === "https:" && url.hostname === "www.mercadopago.com.uy" &&
+        !url.port && !url.username && !url.password && url.pathname.startsWith("/checkout/")) return url.href;
+  } catch { /* invalid URL */ }
+  return null;
+}
+
+export type RemoteOrder = {
+  id: string;
+  external_reference: string;
+  type: string;
+  currency: string;
+  country_code: string;
+  user_id: string | number;
+  total_amount: string;
+  total_paid_amount?: string;
+  status: string;
+  status_detail: string;
+  last_updated_date: string;
+  checkout_url?: string;
+};
+
+export function paymentDecision(remote: RemoteOrder, expected: { id: string; total: number; seller: string; remoteId?: string | null }) {
+  if (!remote || !validRemoteId(remote.id) || (expected.remoteId && remote.id !== expected.remoteId) ||
+      remote.external_reference !== expected.id || remote.type !== "online" ||
+      remote.currency !== "UYU" || remote.country_code !== "URY" || String(remote.user_id) !== expected.seller ||
+      cents(remote.total_amount) !== expected.total || expected.total <= 0 ||
+      !Number.isFinite(Date.parse(remote.last_updated_date))) return "INVALID";
+  if (remote.status === "processed" && remote.status_detail === "accredited" &&
+      cents(remote.total_paid_amount) === expected.total) return "PAID";
+  // Release only after an authoritative terminal unpaid state. A rejected but retryable
+  // order, partial payment, refund or chargeback needs reconciliation, not restocking.
+  if (["canceled", "expired"].includes(remote.status) && cents(remote.total_paid_amount) === 0) return "CANCELLED";
+  if (remote.status === "created") return cents(remote.total_paid_amount) === 0 ? "PENDING" : "REVIEW";
+  if (["processing", "action_required"].includes(remote.status)) return "PENDING";
+  return "REVIEW";
+}

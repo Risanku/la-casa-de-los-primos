@@ -45,6 +45,16 @@ export function buildOrderEmails(order: EmailOrder, settings: EmailSettings) {
       field("notes"), "Enviá el comprobante por WhatsApp para que podamos verificar el pago."
     ].filter(Boolean).join("\n");
   }
+  if (order.paymentMethod === "MERCADOPAGO") {
+    return [
+      { kind: "CUSTOMER", recipient: order.customerEmail!, subject: `Pago confirmado #${order.number} | La Casa de los Primos`, body: [
+        `¡Hola, ${order.customerName}!`, `Mercado Pago confirmó el pago del pedido #${order.number}.`, "", summary, "",
+        `Consultas: ${settings.contactEmail} / WhatsApp +${settings.whatsappNumber}`].join("\n") },
+      { kind: "STORE", recipient: settings.contactEmail, subject: `Pedido pago #${order.number} | La Casa de los Primos`, body: [
+        `Mercado Pago confirmó el pedido #${order.number}.`, `Cliente: ${order.customerName}`, `Teléfono: ${order.customerPhone}`,
+        `Correo: ${order.customerEmail}`, order.notes || "", "", summary, "", "Revisá el pedido en el panel antes de preparar."].join("\n") }
+    ];
+  }
   const customer = [
     `¡Hola, ${order.customerName}!`, "", `Recibimos tu pedido #${order.number} en La Casa de los Primos.`,
     "Estado: pendiente de pago. Este correo confirma la recepción del pedido, no el cobro.",
@@ -204,3 +214,4 @@ export class OrderEmailService implements OnModuleInit, OnModuleDestroy {
     });
   }
 }
+

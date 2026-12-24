@@ -130,6 +130,8 @@ model Order {
   mercadoPagoId        String?        @unique
   mercadoPagoStatus    String?
   mercadoPagoPaymentId String?
+  mercadoPagoRequest   Json?
+  mercadoPagoUpdatedAt DateTime?
   items                OrderItem[]
   emails               OrderEmail[]
   createdAt            DateTime       @default(now())
@@ -167,3 +169,4 @@ model OrderEmail {
   @@unique([orderId, kind])
   @@index([status, nextAttemptAt])
 }
+
