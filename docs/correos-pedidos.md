@@ -49,3 +49,20 @@ Antes de publicar: probar con buzones controlados, validar remitente y autentica
 de dominio, configurar límites de solicitudes/medidas antiabuso de checkout y
 verificar que los correos comerciales y bancarios sean definitivos. No utilizar
 datos ni direcciones de pruebas al activar el modo SMTP.
+
+## Protecciones para habilitar compras por transferencia
+
+- Confirmación de pedidos: cinco solicitudes por IP cada 15 minutos; la sexta responde 429. Cotización y login conservan sus límites independientes.
+- Hasta 10 unidades por pedido y 5 de una misma variante (incluidas líneas repetidas). Para cantidades mayores, coordinar por WhatsApp.
+- Un pedido de transferencia pendiente por correo o teléfono normalizado. Las reservas se verifican en una transacción Serializable antes de descontar stock. Un reintento idempotente conserva el pedido previo, sujeto al límite de IP.
+- No se cancelan pedidos automáticamente; el administrador debe confirmar el pago o cancelar y liberar el stock. Estos controles reducen el abuso; no verifican la propiedad del correo o teléfono ni impiden completamente el abuso distribuido. Los contadores de IP son locales al proceso.
+- En modo SMTP, la API rechaza la creación si faltan las instrucciones de transferencia reales o los datos bancarios requeridos. El modo preview local sigue permitiendo pruebas.
+- Verificar que el destinatario comercial, el banco, el titular, la cuenta, el retiro y las instrucciones reales sean correctos antes de habilitar compras. Mantener Mercado Pago y envío a domicilio sin confirmación automática hasta su integración.
+
+Pruebas unitarias (desde la raíz, con dependencias instaladas):
+
+```sh
+npx --no-install tsx --test tests/checkout-policy.test.ts
+```
+
+En una base local aislada, con ORDER_EMAIL_MODE=preview y el checkout habilitado localmente, probar: cotizar 10 unidades de dos variantes (éxito), 6 de una variante o 11 en total (400); enviar un pedido válido y repetir la misma clave (mismo pedido sin reservar dos veces); intentar otra compra con el mismo correo o teléfono (409 sin cambio en stock); cancelar la primera desde administración (restaura stock y permite comprar de nuevo); tras reiniciar la API local, con seis solicitudes inválidas al endpoint de confirmación, la sexta debe responder 429 y las cinco previas 400. No hacer pedidos de prueba en producción.

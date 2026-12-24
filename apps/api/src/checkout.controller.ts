@@ -11,6 +11,7 @@ import { PrismaService } from "./prisma.service";
 import { Prisma } from "@prisma/client";
 import { createHash } from "crypto";
 import { OrderEmailService, validEmail } from "./order-email.service";
+import { aggregateCheckoutItems, normalizeCheckoutPhone, CheckoutPolicyError } from "./checkout-policy";
 
 import {
   publicPriceCents,
@@ -73,6 +74,14 @@ export class CheckoutController {
       );
     }
 
+    let quantities: Map<string, number>;
+    try {
+      quantities = aggregateCheckoutItems(body.items);
+    } catch (error) {
+      if (error instanceof CheckoutPolicyError) throw new BadRequestException(error.message);
+      throw error;
+    }
+
     const settings = await db.storeSettings.findUniqueOrThrow({ where: { id: "store" } });
 
     if (body.deliveryMethod === "PICKUP" && !settings.pickupEnabled) {
@@ -80,43 +89,6 @@ export class CheckoutController {
     }
     if (body.deliveryMethod === "DELIVERY" && !settings.deliveryConsultationEnabled) {
       throw new BadRequestException("La consulta de envíos no está habilitada.");
-    }
-
-    if (!body.items.length || body.items.length > 100) {
-      throw new BadRequestException(
-        "Cantidad de productos no válida"
-      );
-    }
-
-    // Agrupar productos repetidos.
-
-    const quantities = new Map<string, number>();
-
-    for (const item of body.items) {
-
-      if (
-        !item ||
-        typeof item.productId !== "string" ||
-        !item.productId.trim() ||
-        !Number.isSafeInteger(item.quantity) ||
-        item.quantity < 1
-      ) {
-        throw new BadRequestException(
-          "Producto o cantidad no válida"
-        );
-      }
-
-      const quantity =
-        (quantities.get(item.productId) || 0)
-        + item.quantity;
-
-      if (!Number.isSafeInteger(quantity)) {
-        throw new BadRequestException(
-          "Cantidad no válida"
-        );
-      }
-
-      quantities.set(item.productId, quantity);
     }
 
     const products = await db.product.findMany({
@@ -358,6 +330,16 @@ export class CheckoutController {
       throw new BadRequestException("Ingresá un correo electrónico válido para recibir la confirmación.");
     }
 
+    // Conservar el fingerprint original para recuperar intentos anteriores.
+    const normalizedEmail = customerEmail.toLowerCase();
+    let normalizedPhone: string;
+    try {
+      normalizedPhone = normalizeCheckoutPhone(customerPhone);
+    } catch (error) {
+      if (error instanceof CheckoutPolicyError) throw new BadRequestException(error.message);
+      throw error;
+    }
+
     try {
 
       const order = await this.prisma.$transaction(
@@ -368,6 +350,11 @@ export class CheckoutController {
           const settings = await tx.storeSettings.findUniqueOrThrow({ where: { id: "store" } });
           if (!validEmail(settings.contactEmail)) {
             throw new ServiceUnavailableException("La tienda todavía no configuró su correo de pedidos. Consultá por WhatsApp.");
+          }
+          if (process.env.ORDER_EMAIL_MODE === "smtp" &&
+              (!settings.transferInstructionsEnabled || !settings.bankName.trim() ||
+               !settings.bankAccountHolder.trim() || !settings.bankAccountNumber.trim())) {
+            throw new ServiceUnavailableException("La tienda aún no tiene habilitados los datos de transferencia. Consultá por WhatsApp.");
           }
           const transferInstructions = settings.transferInstructionsEnabled ? {
             bankName: settings.bankName,
@@ -386,6 +373,25 @@ export class CheckoutController {
             throw new ConflictException(
               "Los precios cambiaron. Actualizá el carrito."
             );
+          }
+
+          // Limitar reservas pendientes por correo o teléfono. La lectura y
+          // la creación ocurren en la misma transacción Serializable; un
+          // reintento con la misma checkoutKey se recupera antes de este control.
+          const pending = await tx.order.findFirst({
+            where: {
+              status: "PENDING_PAYMENT",
+              paymentMethod: "TRANSFER",
+              OR: [
+                { customerEmail: { equals: normalizedEmail, mode: "insensitive" } },
+                { customerPhone: normalizedPhone }
+              ]
+            },
+            select: { id: true }
+          });
+
+          if (pending) {
+            throw new ConflictException("No podemos aceptar otro pedido con estos datos. Consultá por WhatsApp.");
           }
 
           // Reservar stock de manera atomica.
@@ -417,8 +423,8 @@ export class CheckoutController {
               checkoutKey,
               checkoutFingerprint: fingerprint,
               customerName,
-              customerPhone,
-              customerEmail,
+              customerPhone: normalizedPhone,
+              customerEmail: normalizedEmail,
               notes: notes || null,
               deliveryMethod: "PICKUP",
               paymentMethod: "TRANSFER",
