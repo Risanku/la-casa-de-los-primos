@@ -1,12 +1,16 @@
 import {
   BadRequestException,
   ConflictException,
+  Headers,
+  HttpCode,
+  Query,
   Body,
   Controller,
   Post,
   ServiceUnavailableException
 } from "@nestjs/common";
 
+import { MercadoPagoService } from "./mercadopago.service";
 import { PrismaService } from "./prisma.service";
 import { Prisma } from "@prisma/client";
 import { createHash } from "crypto";
@@ -42,7 +46,8 @@ export class CheckoutController {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly emails: OrderEmailService
+    private readonly emails: OrderEmailService,
+    private readonly mercadoPago: MercadoPagoService
   ) {}
 
   private async calculate(
@@ -191,7 +196,11 @@ export class CheckoutController {
     return this.calculate(body);
   }
 
-  // Bloqueo temporal hasta completar los pagos.
+  private async complete(order: Prisma.OrderGetPayload<{ include: { items: true } }>) {
+    if (order.paymentMethod !== "MERCADOPAGO") return this.receipt(order);
+    const result = await this.mercadoPago.start(order);
+    return { ...this.receipt(result.order), paymentUrl: result.paymentUrl, paymentReview: result.order.mercadoPagoStatus === "REVIEW" };
+  }
 
   private receipt(order: {
     id: string;
@@ -219,17 +228,20 @@ export class CheckoutController {
   async create(@Body() body: CheckoutDto) {
 
     // Habilitar solamente durante pruebas locales.
-    if (process.env.ENABLE_TRANSFER_CHECKOUT !== "true") {
+    if (body?.paymentMethod !== "MERCADOPAGO" && process.env.ENABLE_TRANSFER_CHECKOUT !== "true") {
       throw new ServiceUnavailableException(
         "La confirmación de pedidos todavía no está habilitada"
       );
     }
 
-    if (!body || body.paymentMethod !== "TRANSFER") {
+    if (!body || !["TRANSFER", "MERCADOPAGO"].includes(body.paymentMethod)) {
       throw new BadRequestException(
         "Método de pago todavía no disponible"
       );
     }
+
+    const mp = body.paymentMethod === "MERCADOPAGO";
+    if (mp && !this.mercadoPago.enabled()) throw new ServiceUnavailableException("Mercado Pago todavía no está habilitado.");
 
     if (body.deliveryMethod !== "PICKUP") {
       throw new BadRequestException(
@@ -311,7 +323,7 @@ export class CheckoutController {
       .digest("hex");
 
     const existing = await this.prisma.order.findUnique({
-      where: { checkoutKey }
+      where: { checkoutKey }, include: { items: true }
     });
 
     if (existing) {
@@ -321,12 +333,12 @@ export class CheckoutController {
         );
       }
 
-      return this.receipt(existing);
+      return this.complete(existing);
     }
 
     // Los pedidos previos siguen siendo recuperables con la misma clave,
     // pero toda compra nueva requiere un correo válido.
-    if (!validEmail(customerEmail)) {
+    if (!validEmail(customerEmail) || (mp && customerEmail.length > 128)) {
       throw new BadRequestException("Ingresá un correo electrónico válido para recibir la confirmación.");
     }
 
@@ -351,12 +363,12 @@ export class CheckoutController {
           if (!validEmail(settings.contactEmail)) {
             throw new ServiceUnavailableException("La tienda todavía no configuró su correo de pedidos. Consultá por WhatsApp.");
           }
-          if (process.env.ORDER_EMAIL_MODE === "smtp" &&
+          if (!mp && process.env.ORDER_EMAIL_MODE === "smtp" &&
               (!settings.transferInstructionsEnabled || !settings.bankName.trim() ||
                !settings.bankAccountHolder.trim() || !settings.bankAccountNumber.trim())) {
             throw new ServiceUnavailableException("La tienda aún no tiene habilitados los datos de transferencia. Consultá por WhatsApp.");
           }
-          const transferInstructions = settings.transferInstructionsEnabled ? {
+          const transferInstructions = !mp && settings.transferInstructionsEnabled ? {
             bankName: settings.bankName,
             accountHolder: settings.bankAccountHolder,
             accountNumber: settings.bankAccountNumber,
@@ -381,7 +393,6 @@ export class CheckoutController {
           const pending = await tx.order.findFirst({
             where: {
               status: "PENDING_PAYMENT",
-              paymentMethod: "TRANSFER",
               OR: [
                 { customerEmail: { equals: normalizedEmail, mode: "insensitive" } },
                 { customerPhone: normalizedPhone }
@@ -393,6 +404,8 @@ export class CheckoutController {
           if (pending) {
             throw new ConflictException("No podemos aceptar otro pedido con estos datos. Consultá por WhatsApp.");
           }
+
+          if (mp && quote.total <= 0) throw new BadRequestException("Importe no válido para Mercado Pago.");
 
           // Reservar stock de manera atomica.
 
@@ -427,7 +440,7 @@ export class CheckoutController {
               customerEmail: normalizedEmail,
               notes: notes || null,
               deliveryMethod: "PICKUP",
-              paymentMethod: "TRANSFER",
+              paymentMethod: body.paymentMethod,
               transferInstructions,
               status: "PENDING_PAYMENT",
               subtotal: quote.subtotal,
@@ -449,6 +462,11 @@ export class CheckoutController {
           });
           // Los dos avisos quedan guardados junto con el pedido y la reserva de stock.
           // No se contacta al SMTP en esta transacción.
+          if (mp) {
+            return tx.order.update({ where: { id: created.id }, data: {
+              mercadoPagoRequest: this.mercadoPago.requestFor(created)
+            }, include: { items: true } });
+          }
           await this.emails.enqueue(tx, created, settings);
           return created;
         },
@@ -458,7 +476,7 @@ export class CheckoutController {
         }
       );
 
-      return this.receipt(order);
+      return this.complete(order);
 
     } catch (error) {
 
@@ -468,14 +486,14 @@ export class CheckoutController {
       ) {
 
         const previous = await this.prisma.order.findUnique({
-          where: { checkoutKey }
+          where: { checkoutKey }, include: { items: true }
         });
 
         if (
           previous &&
           previous.checkoutFingerprint === fingerprint
         ) {
-          return this.receipt(previous);
+          return this.complete(previous);
         }
 
         throw new ConflictException(
@@ -488,9 +506,9 @@ export class CheckoutController {
   }
 
   @Post("webhook")
-  async webhook() {
-    throw new ServiceUnavailableException(
-      "La integración de pagos todavía no está habilitada"
-    );
+  @HttpCode(200)
+  async webhook(@Query("data.id") id: unknown, @Headers("x-request-id") requestId: unknown, @Headers("x-signature") signature: unknown) {
+    return this.mercadoPago.webhook(id, requestId, signature);
   }
 }
+

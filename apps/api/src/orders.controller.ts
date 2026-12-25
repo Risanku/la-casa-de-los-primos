@@ -15,6 +15,7 @@ import {
 
 import { OrderStatus, Prisma } from "@prisma/client";
 import { AuthGuard } from "./auth.guard";
+import { MercadoPagoService } from "./mercadopago.service";
 import { PrismaService } from "./prisma.service";
 
 type AdminRequest = {
@@ -35,6 +36,8 @@ const orderSelect = {
   notes: true,
   status: true,
   paymentMethod: true,
+  mercadoPagoId: true,
+  mercadoPagoStatus: true,
   subtotal: true,
   discountPercent: true,
   discountAmount: true,
@@ -50,7 +53,8 @@ const orderSelect = {
 export class OrdersController {
 
   constructor(
-    private readonly prisma: PrismaService
+    private readonly prisma: PrismaService,
+    private readonly mercadoPago: MercadoPagoService
   ) {}
 
   private async requireAdmin(request: AdminRequest) {
@@ -263,6 +267,15 @@ export class OrdersController {
       CANCELLED: []
     };
 
+    const candidate = await this.prisma.order.findUnique({ where: { id }, include: { items: true } });
+    if (candidate?.paymentMethod === "MERCADOPAGO") {
+      if (next === "CANCELLED") {
+        if (candidate.status !== "CANCELLED") await this.mercadoPago.cancel(candidate);
+        return this.prisma.order.findUniqueOrThrow({ where: { id }, select: orderSelect });
+      }
+      if (["PREPARING", "READY", "DELIVERED"].includes(next)) await this.mercadoPago.sync(candidate);
+    }
+
     try {
 
       return await this.prisma.$transaction(
@@ -292,6 +305,11 @@ export class OrdersController {
             throw new ConflictException(
               "No se permite ese cambio de estado"
             );
+          }
+
+          if (order.paymentMethod === "MERCADOPAGO" && ["PREPARING", "READY", "DELIVERED"].includes(next) &&
+              order.mercadoPagoStatus !== "processed") {
+            throw new ConflictException("El pago de Mercado Pago requiere revisión.");
           }
 
           // Confirmacion manual solo para transferencias.
@@ -388,3 +406,4 @@ export class OrdersController {
     }
   }
 }
+

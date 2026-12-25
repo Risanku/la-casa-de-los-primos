@@ -39,6 +39,8 @@ type Order = {
   customerEmail: string | null;
   deliveryMethod: "PICKUP" | "DELIVERY";
   paymentMethod: "TRANSFER" | "MERCADOPAGO" | null;
+  mercadoPagoId?: string | null;
+  mercadoPagoStatus?: string | null;
   address: string | null;
   notes: string | null;
   status: Status;
@@ -641,6 +643,11 @@ export default function AdminOrders({
 
                 <div className="mt-3">
                   <StatusBadge status={selected.status}/>
+                  {selected.paymentMethod === "MERCADOPAGO" && <div className="text-sm mt-2">
+                    Mercado Pago: {selected.mercadoPagoStatus || "Sin verificar"}
+                    {selected.mercadoPagoStatus === "REVIEW" && <p className="text-red-700 font-bold">Revisá el pago en Mercado Pago antes de preparar.</p>}
+                    {selected.mercadoPagoId && <p className="break-all text-xs text-black/60">{selected.mercadoPagoId}</p>}
+                  </div>}
                 </div>
 
               </div>
@@ -803,7 +810,7 @@ export default function AdminOrders({
             <div className="mt-6 flex flex-wrap justify-end gap-3">
 
               {selected.status === "PENDING_PAYMENT" &&
-               selected.paymentMethod === "TRANSFER" && (
+               (selected.paymentMethod === "TRANSFER" || (selected.paymentMethod === "MERCADOPAGO" && ["created", "action_required"].includes(selected.mercadoPagoStatus || ""))) && (
 
                 <button
                   disabled={saving}
@@ -816,6 +823,7 @@ export default function AdminOrders({
               )}
 
               {next &&
+               (selected.paymentMethod !== "MERCADOPAGO" || selected.mercadoPagoStatus === "processed") &&
                (
                  next.status !== "PAID" ||
                  selected.paymentMethod === "TRANSFER"
@@ -849,3 +857,4 @@ export default function AdminOrders({
 
   );
 }
+

@@ -36,6 +36,8 @@ const API_URL = (
 const CHECKOUT_ENABLED =
   process.env.NEXT_PUBLIC_ENABLE_TRANSFER_CHECKOUT === "true";
 
+const MP_ENABLED = process.env.NEXT_PUBLIC_ENABLE_MERCADOPAGO_CHECKOUT === "true";
+
 const ATTEMPT_KEY = "primos_checkout_attempt_v1";
 
 type TransferInstructions = {
@@ -57,6 +59,7 @@ type Receipt = {
   discountAmount: number;
   total: number;
   transferInstructions?: TransferInstructions | null;
+  paymentUrl?: string | null;
 };
 
 type CheckoutPayload = {
@@ -67,7 +70,7 @@ type CheckoutPayload = {
   customerEmail: string;
   notes: string;
   deliveryMethod: "PICKUP";
-  paymentMethod: "TRANSFER";
+  paymentMethod: "TRANSFER" | "MERCADOPAGO";
   items: {
     productId: string;
     quantity: number;
@@ -86,7 +89,7 @@ export default function CheckoutPage() {
   const [notes, setNotes] = useState("");
 
   const [paymentMethod, setPaymentMethod] =
-    useState<"TRANSFER" | "MERCADOPAGO">("MERCADOPAGO");
+    useState<"TRANSFER" | "MERCADOPAGO">(MP_ENABLED ? "MERCADOPAGO" : "TRANSFER");
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -108,7 +111,8 @@ export default function CheckoutPage() {
         if (
           attempt &&
           typeof attempt.checkoutKey === "string" &&
-          Array.isArray(attempt.items)
+          Array.isArray(attempt.items) &&
+          ["TRANSFER", "MERCADOPAGO"].includes(attempt.paymentMethod)
         ) {
           setPending(attempt);
           setCustomerName(attempt.customerName);
@@ -116,7 +120,7 @@ export default function CheckoutPage() {
           setCustomerEmail(attempt.customerEmail);
           setNotes(attempt.notes);
           setDeliveryMethod("PICKUP");
-          setPaymentMethod("TRANSFER");
+          setPaymentMethod(attempt.paymentMethod);
 
           setError(
             "Hay un intento de compra pendiente. " +
@@ -156,7 +160,7 @@ export default function CheckoutPage() {
   const exceedsOrderLimits = count > 10 || cart.some(product => product.quantity > 5);
 
   const canSubmit =
-    CHECKOUT_ENABLED &&
+    ((pending?.paymentMethod || paymentMethod) === "TRANSFER" ? CHECKOUT_ENABLED : MP_ENABLED) &&
     attemptReady &&
     !submitting &&
     (
@@ -165,7 +169,6 @@ export default function CheckoutPage() {
         settingsStatus === "ready" &&
         settings.pickupEnabled &&
         Boolean(settings.contactEmail.trim()) &&
-        paymentMethod === "TRANSFER" &&
         deliveryMethod === "PICKUP" &&
         cart.length > 0 &&
         !exceedsOrderLimits
@@ -203,7 +206,7 @@ export default function CheckoutPage() {
           customerEmail: customerEmail.trim(),
           notes: notes.trim(),
           deliveryMethod: "PICKUP",
-          paymentMethod: "TRANSFER",
+          paymentMethod,
           items: cart.map(product => ({
             productId: product.id,
             quantity: product.quantity
@@ -268,7 +271,7 @@ export default function CheckoutPage() {
         typeof result.orderId !== "string" ||
         !Number.isInteger(result.orderNumber) ||
         !Number.isFinite(result.total) ||
-        result.paymentMethod !== "TRANSFER" ||
+        result.paymentMethod !== payload.paymentMethod ||
         Math.round(result.total * 100) !==
           Math.round(payload.expectedTotal * 100)
       ) {
@@ -277,10 +280,25 @@ export default function CheckoutPage() {
         );
       }
 
+      if (payload.paymentMethod === "MERCADOPAGO" && result.paymentReview) {
+        throw new Error("Este pago requiere revisión. Consultá por WhatsApp y no realices otro pago.");
+      }
+      if (payload.paymentMethod === "MERCADOPAGO" && result.paymentUrl) {
+        const url = new URL(result.paymentUrl);
+        if (url.protocol !== "https:" || url.hostname !== "www.mercadopago.com.uy" || url.port || url.username || url.password || !url.pathname.startsWith("/checkout/")) {
+          throw new Error("No pudimos verificar el enlace de pago.");
+        }
+        // Preserve the original attempt until the payment reaches a known state.
+        window.location.assign(url.href);
+        return;
+      }
+      if (payload.paymentMethod === "MERCADOPAGO" && result.status === "PENDING_PAYMENT") {
+        throw new Error("El pago está pendiente de verificación. Reintentá para consultar el estado; no realices otro pago.");
+      }
       setReceipt(result);
       setPending(null);
       sessionStorage.removeItem(ATTEMPT_KEY);
-      clear();
+      if (result.status !== "CANCELLED") clear();
 
     } catch (err) {
       if (
@@ -321,7 +339,7 @@ export default function CheckoutPage() {
           />
 
           <h1 className="display mt-5 text-4xl font-bold">
-            ¡Pedido recibido!
+            {receipt.status === "CANCELLED" ? "Pedido cancelado" : receipt.paymentMethod === "MERCADOPAGO" ? "Pago confirmado" : "¡Pedido recibido!"}
           </h1>
 
           <p className="mt-3 text-black/60">
@@ -343,10 +361,10 @@ export default function CheckoutPage() {
               <strong>{money(receipt.subtotal)}</strong>
             </div>
 
-            <div className="flex justify-between gap-3 text-[#606b35]">
+            {receipt.paymentMethod === "TRANSFER" && <div className="flex justify-between gap-3 text-[#606b35]">
               <span>Descuento (10%)</span>
               <strong>- {money(receipt.discountAmount)}</strong>
-            </div>
+            </div>}
 
             <div className="flex justify-between gap-3 border-t pt-4 text-xl font-black">
               <span>Total</span>
@@ -380,7 +398,7 @@ export default function CheckoutPage() {
             ) : receipt.status === "PENDING_PAYMENT" ? (
               <p className="mt-2">Pedido de prueba por transferencia bancaria. No realices ningún pago todavía.</p>
             ) : (
-              <p className="mt-2">No es necesario realizar un nuevo pago.</p>
+              <p className="mt-2">{receipt.status === "CANCELLED" ? "No realices ningún pago para este pedido. Si ya pagaste, consultá a la tienda." : "No es necesario realizar un nuevo pago."}</p>
             )}
           </div>
 
@@ -604,7 +622,7 @@ export default function CheckoutPage() {
                     Mercado Pago
                   </strong>
                   <span className="mt-1 block text-sm text-black/55">
-                    Tarjetas de crédito y débito
+                    {MP_ENABLED ? "Tarjetas de crédito y débito" : "Próximamente disponible"}
                   </span>
                 </div>
                 <span className="text-lg font-black">
@@ -780,7 +798,7 @@ export default function CheckoutPage() {
 
           <div className="mt-4 flex items-center justify-center gap-2 text-center text-xs text-black/50">
             <ShieldCheck size={16} className="shrink-0"/>
-            {!CHECKOUT_ENABLED
+            {!(paymentMethod === "TRANSFER" ? CHECKOUT_ENABLED : MP_ENABLED)
               ? "Compra todavía no habilitada"
               : pending
                 ? "Reintento seguro del pedido anterior"
@@ -793,7 +811,7 @@ export default function CheckoutPage() {
                       : !settings.contactEmail.trim()
                         ? "La tienda aún no configuró el correo de pedidos. Consultá por WhatsApp."
                         : paymentMethod === "MERCADOPAGO"
-                        ? "Mercado Pago próximamente disponible"
+                        ? "Pagarás en el sitio seguro de Mercado Pago"
                         : settings.transferInstructionsEnabled
                           ? "Datos bancarios al confirmar el pedido"
                           : "Modo de prueba: no realizar pagos reales"}
@@ -806,3 +824,4 @@ export default function CheckoutPage() {
     </main>
   );
 }
+

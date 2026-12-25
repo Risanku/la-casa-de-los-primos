@@ -59,6 +59,11 @@ services:
       PUBLIC_SITE_URL: "${PUBLIC_SITE_URL:?Falta PUBLIC_SITE_URL}"
       API_PUBLIC_URL: "${API_PUBLIC_URL:?Falta API_PUBLIC_URL}"
       ENABLE_TRANSFER_CHECKOUT: "${ENABLE_TRANSFER_CHECKOUT:-false}"
+      ENABLE_MERCADOPAGO_CHECKOUT: "${ENABLE_MERCADOPAGO_CHECKOUT:-false}"
+      MP_ACCESS_TOKEN: "${MP_ACCESS_TOKEN:-}"
+      MP_WEBHOOK_SECRET: "${MP_WEBHOOK_SECRET:-}"
+      MP_SELLER_ID: "${MP_SELLER_ID:-}"
+      MP_RETURN_BASE_URL: "${MP_RETURN_BASE_URL:-}"
       ORDER_EMAIL_MODE: "${ORDER_EMAIL_MODE:-preview}"
       SMTP_HOST: "${SMTP_HOST:-}"
       SMTP_PORT: "${SMTP_PORT:-587}"
@@ -86,6 +91,7 @@ services:
       dockerfile: Dockerfile.web
       args:
         NEXT_PUBLIC_API_URL: "${NEXT_PUBLIC_API_URL:-/api}"
+        NEXT_PUBLIC_ENABLE_MERCADOPAGO_CHECKOUT: "${ENABLE_MERCADOPAGO_CHECKOUT:-false}"
         NEXT_PUBLIC_ENABLE_TRANSFER_CHECKOUT: "${ENABLE_TRANSFER_CHECKOUT:-false}"
     restart: unless-stopped
     init: true
@@ -107,3 +113,4 @@ services:
 volumes:
   pgdata:
   uploads:
+

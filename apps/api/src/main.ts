@@ -40,8 +40,14 @@ async function bootstrap() {
     message: { statusCode: 429, message: "Demasiados intentos de pedido. Probá nuevamente en unos minutos o consultá por WhatsApp." },
   }));
 
+  // Invalid or replayed webhooks are also bounded; Mercado Pago retries non-2xx.
+  express.post(`/${prefix}/checkout/webhook`, rateLimit({
+    windowMs: 60_000, limit: 120, standardHeaders: "draft-8", legacyHeaders: false
+  }));
+
   app.useStaticAssets(join(process.cwd(), "uploads"), { prefix: "/uploads/" });
   await app.listen(process.env.PORT || 4000);
 }
 
 bootstrap();
+
