@@ -51,12 +51,23 @@ export type RemoteOrder = {
   transactions?: unknown;
 };
 
-function noTransactionRecords(value: unknown): boolean {
+function onlyUnpaidCanceledTransactions(value: unknown): boolean {
   if (value === undefined) return true;
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  // An empty transactions object or empty payment/refund/chargeback lists are safe.
-  // Unexpected or nonempty records need manual reconciliation.
-  return Object.values(value).every(records => Array.isArray(records) && records.length === 0);
+  // On a canceled order the API may retain canceled payment attempts, e.g. a
+  // rejected card. Accept only terminal canceled_transaction records with no
+  // reported paid or captured amount. Refunds, chargebacks, active or unknown
+  // transactions always require reconciliation.
+  return Object.entries(value).every(([kind, records]) => {
+    if (!Array.isArray(records)) return false;
+    if (kind !== "payments") return records.length === 0;
+    return records.every(payment => {
+      if (!payment || typeof payment !== "object" || Array.isArray(payment)) return false;
+      const zeroOrMissing = (amount: unknown) => amount === undefined || cents(amount) === 0;
+      return payment.status === "canceled" && payment.status_detail === "canceled_transaction" &&
+        zeroOrMissing(payment.paid_amount) && zeroOrMissing(payment.confirmed_amount);
+    });
+  });
 }
 
 export function paymentDecision(remote: RemoteOrder, expected: { id: string; total: number; seller: string; remoteId?: string | null }) {
@@ -69,7 +80,7 @@ export function paymentDecision(remote: RemoteOrder, expected: { id: string; tot
       cents(remote.total_paid_amount) === expected.total) return "PAID";
   // Release only after an authoritative terminal unpaid state. A rejected but retryable
   // order, partial payment, refund or chargeback needs reconciliation, not restocking.
-  if (["canceled", "expired"].includes(remote.status) && noTransactionRecords(remote.transactions)) {
+  if (["canceled", "expired"].includes(remote.status) && onlyUnpaidCanceledTransactions(remote.transactions)) {
     const terminalDetail = remote.status_detail === "canceled" ||
       (remote.status === "expired" && remote.status_detail === "expired");
     if ((terminalDetail && remote.total_paid_amount === undefined) ||

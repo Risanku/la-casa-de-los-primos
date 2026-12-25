@@ -95,3 +95,18 @@ test("repair already observed terminal cancellation only while the local reserva
   assert.equal(shouldApplyRemoteUpdate(at, at, "PAID", "REVIEW", "canceled", "CANCELLED"), false);
   assert.equal(shouldApplyRemoteUpdate(at, new Date(at.getTime() - 1), "PENDING_PAYMENT", "REVIEW", "canceled", "CANCELLED"), false);
 });
+
+test("canceled order with terminal canceled_transaction and no paid or captured amount releases stock", () => {
+  const canceled = { ...remote, status: "canceled", status_detail: "canceled", total_paid_amount: undefined };
+  const payment = { status: "canceled", status_detail: "canceled_transaction" };
+  const withPayment = (p: object) => ({ ...canceled, transactions: { payments: [p], refunds: [], chargebacks: [] } });
+  assert.equal(paymentDecision(withPayment(payment), expected), "CANCELLED");
+  assert.equal(paymentDecision(withPayment({ ...payment, paid_amount: "0.00", confirmed_amount: "0" }), expected), "CANCELLED");
+  for (const change of [{status:"processing"}, {status:"processed"}, {status_detail:"accredited"}, {paid_amount:"0.01"}, {confirmed_amount:"0.01"}, {paid_amount:null}, {confirmed_amount:"unknown"}]) {
+    assert.equal(paymentDecision(withPayment({ ...payment, ...change }), expected), "REVIEW");
+  }
+  assert.equal(paymentDecision({ ...withPayment(payment), status: "action_required" }, expected), "PENDING");
+  assert.equal(paymentDecision({ ...withPayment(payment), total_paid_amount: "0.01" }, expected), "REVIEW");
+  assert.equal(paymentDecision({ ...canceled, transactions: { payments: [payment, { status: "processed" }] } }, expected), "REVIEW");
+  assert.equal(paymentDecision({ ...canceled, transactions: { payments: [payment], refunds: [{}] } }, expected), "REVIEW");
+});

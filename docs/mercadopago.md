@@ -56,7 +56,7 @@ dos métodos. Después con comprador y medios de pago del sandbox:
   Sin firma o con firma alterada, 401. Rutas privadas sin JWT, 401.
 - Abandonar el enlace, esperar expiración o cancelar una order impaga desde el
   panel. Solo devolver stock cuando API remota confirma estado canceled/expired
-  y total_paid_amount cero, o monto omitido con detalle terminal explícito, sin registros de transacciones. No duplicar con reconciliación o cancelación repetida.
+  y total_paid_amount cero, o monto omitido con detalle terminal explícito, sin registros de transacciones o solo pagos canceled/canceled_transaction sin importe pagado ni capturado. No duplicar con reconciliación o cancelación repetida.
 - Probar pagos rechazados, pendientes, reembolsos, contracargos, errores de red,
   búsqueda de order por referencia, carreras webhook/cancelación y reintentos.
   Verificar que no se pueda preparar un pago dudoso. Atención especial al formato
@@ -74,7 +74,7 @@ liberar stock. Si no se recupera la order, un administrador debe revisar con
 Mercado Pago; no manipular stock manualmente sin confirmar que no existe cobro.
 La expiración se solicita a 30 minutos; esto no equivale a una liberación local
 programada, y un pago offline o en procesamiento puede mantener la reserva más
-tiempo. Cancelaciones con registros de transacciones o datos contradictorios, rechazos/reembolsos/contracargos quedan en revisión; no se automatiza
+tiempo. Cancelaciones con transacciones activas, reembolsadas, cobradas o datos contradictorios, rechazos/reembolsos/contracargos quedan en revisión; no se automatiza
 reembolso ni devolución de stock posterior al pago. Los avisos se generan solo
 al acreditarse, y el panel vuelve a consultar el pago antes de preparar/entregar.
 Limitar acceso a los logs y respaldar DB antes de migrar.
