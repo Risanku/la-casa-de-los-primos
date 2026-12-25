@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createHmac } from "node:crypto";
-import { cents, checkoutUrl, paymentDecision, validSignature, type RemoteOrder } from "../apps/api/src/mercadopago-policy.ts";
+import { cents, checkoutUrl, createdOrderUrl, paymentDecision, shouldApplyRemoteUpdate, validSignature, type RemoteOrder } from "../apps/api/src/mercadopago-policy.ts";
 
 const remote: RemoteOrder = {
   id: "ORDTST01KS5AJ6HTK2HRQ3XJ3C2JCKP9", external_reference: "local123",
@@ -48,4 +48,29 @@ test("HMAC signature accepts authentic notification only", () => {
   assert.ok(!validSignature(remote.id, request, signature, "wrong"));
   assert.ok(!validSignature(remote.id, request, signature + ",ts=" + ts, secret));
   assert.ok(!validSignature("ORD123456789", request, signature, secret));
+});
+
+test("sandbox created order omits both optional fields without proving payment", () => {
+  const created = { ...remote, status: "created", status_detail: undefined, total_paid_amount: undefined };
+  assert.equal(paymentDecision(created, expected), "PENDING");
+  assert.equal(paymentDecision({ ...created, total_paid_amount: "0.00" }, expected), "PENDING");
+  assert.equal(paymentDecision({ ...created, total_paid_amount: "1.00" }, expected), "REVIEW");
+  assert.equal(paymentDecision({ ...created, status: "processed", status_detail: "accredited" }, expected), "REVIEW");
+  assert.equal(paymentDecision({ ...created, status: "canceled" }, expected), "REVIEW");
+  assert.equal(paymentDecision({ ...created, status_detail: "accredited" }, expected), "REVIEW");
+});
+test("recover existing order URL when GET omits checkout_url", () => {
+  const created = { ...remote, status: "created" };
+  assert.equal(createdOrderUrl(created), "https://www.mercadopago.com.uy/checkout/v1/redirect?order_id=" + created.id);
+  assert.equal(createdOrderUrl({ ...created, checkout_url: "https://evil.test/checkout/x" }), null);
+  assert.equal(createdOrderUrl({ ...created, status: "processed" }), null);
+});
+test("same timestamp repairs only pending order misclassified as REVIEW", () => {
+  const at = new Date(remote.last_updated_date);
+  const older = new Date(at.getTime() - 1);
+  assert.equal(shouldApplyRemoteUpdate(at, at, "PENDING_PAYMENT", "REVIEW", "created", "PENDING"), true);
+  assert.equal(shouldApplyRemoteUpdate(at, older, "PENDING_PAYMENT", "REVIEW", "created", "PENDING"), false);
+  assert.equal(shouldApplyRemoteUpdate(at, at, "PAID", "REVIEW", "created", "PENDING"), false);
+  assert.equal(shouldApplyRemoteUpdate(at, at, "PENDING_PAYMENT", "created", "created", "PENDING"), false);
+  assert.equal(shouldApplyRemoteUpdate(at, at, "PENDING_PAYMENT", "REVIEW", "processed", "PAID"), false);
 });

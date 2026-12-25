@@ -2,7 +2,7 @@ import { Injectable, Logger, OnModuleInit, OnModuleDestroy, ServiceUnavailableEx
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "./prisma.service";
 import { OrderEmailService, validEmail } from "./order-email.service";
-import { checkoutUrl, paymentDecision, validRemoteId, validSignature, RemoteOrder } from "./mercadopago-policy";
+import { createdOrderUrl, paymentDecision, shouldApplyRemoteUpdate, validRemoteId, validSignature, RemoteOrder } from "./mercadopago-policy";
 
 type LocalOrder = Prisma.OrderGetPayload<{ include: { items: true } }>;
 
@@ -81,7 +81,7 @@ export class MercadoPagoService implements OnModuleInit, OnModuleDestroy {
     const updated = await this.apply(remote, order.id);
     if (!updated) throw new ServiceUnavailableException("No pudimos verificar el pedido.");
     const paymentUrl = updated.status === "PENDING_PAYMENT" && updated.mercadoPagoStatus === "created" &&
-      remote.status === "created" ? checkoutUrl(remote.checkout_url) : null;
+      remote.status === "created" ? createdOrderUrl(remote) : null;
     if (updated.status === "PENDING_PAYMENT" && updated.mercadoPagoStatus === "created" && !paymentUrl) {
       throw new ServiceUnavailableException("No pudimos verificar el enlace de pago. Reintentá.");
     }
@@ -119,7 +119,7 @@ export class MercadoPagoService implements OnModuleInit, OnModuleDestroy {
       });
       if (decision === "INVALID") throw new ServiceUnavailableException("Datos del pago no coinciden.");
       const updatedAt = new Date(remote.last_updated_date);
-      if (order.mercadoPagoUpdatedAt && updatedAt <= order.mercadoPagoUpdatedAt) return order;
+      if (!shouldApplyRemoteUpdate(order.mercadoPagoUpdatedAt, updatedAt, order.status, order.mercadoPagoStatus, remote.status, decision)) return order;
       const next = order.status === "PENDING_PAYMENT" && decision === "PAID" ? "PAID" :
         order.status === "PENDING_PAYMENT" && decision === "CANCELLED" ? "CANCELLED" : order.status;
       const state = decision === "REVIEW" || (order.status === "CANCELLED" && decision === "PAID") ||

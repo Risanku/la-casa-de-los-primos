@@ -45,7 +45,7 @@ export type RemoteOrder = {
   total_amount: string;
   total_paid_amount?: string;
   status: string;
-  status_detail: string;
+  status_detail?: string;
   last_updated_date: string;
   checkout_url?: string;
 };
@@ -61,7 +61,26 @@ export function paymentDecision(remote: RemoteOrder, expected: { id: string; tot
   // Release only after an authoritative terminal unpaid state. A rejected but retryable
   // order, partial payment, refund or chargeback needs reconciliation, not restocking.
   if (["canceled", "expired"].includes(remote.status) && cents(remote.total_paid_amount) === 0) return "CANCELLED";
-  if (remote.status === "created") return cents(remote.total_paid_amount) === 0 ? "PENDING" : "REVIEW";
+  // Orders API sandbox omits total_paid_amount/status_detail for a newly created order.
+  // Missing amount only permits opening the unpaid checkout; it never proves payment or cancellation.
+  if (remote.status === "created") return (remote.total_paid_amount === undefined || cents(remote.total_paid_amount) === 0) &&
+    (remote.status_detail === undefined || remote.status_detail === "created") ? "PENDING" : "REVIEW";
   if (["processing", "action_required"].includes(remote.status)) return "PENDING";
   return "REVIEW";
+}
+
+/** Obtain a redirect for an independently verified created order. GET may omit checkout_url. */
+export function createdOrderUrl(remote: RemoteOrder): string | null {
+  if (remote.status !== "created" || !validRemoteId(remote.id)) return null;
+  if (remote.checkout_url !== undefined) return checkoutUrl(remote.checkout_url);
+  // Canonical Uruguay Checkout Pro Orders redirect, for the verified existing order only.
+  return checkoutUrl("https://www.mercadopago.com.uy/checkout/v1/redirect?order_id=" + encodeURIComponent(remote.id));
+}
+
+/** Keep monotonically observed updates; repair only a previously misclassified created order. */
+export function shouldApplyRemoteUpdate(previous: Date | null, incoming: Date, localStatus: string,
+  localProviderStatus: string | null, remoteStatus: string, decision: ReturnType<typeof paymentDecision>): boolean {
+  if (!previous || incoming.getTime() > previous.getTime()) return true;
+  return incoming.getTime() === previous.getTime() && localStatus === "PENDING_PAYMENT" &&
+    localProviderStatus === "REVIEW" && remoteStatus === "created" && decision === "PENDING";
 }
