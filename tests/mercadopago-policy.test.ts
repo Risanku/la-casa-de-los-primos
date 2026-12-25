@@ -22,7 +22,7 @@ test("reject different currency, seller, order, amount and remote id", () => {
 });
 test("release stock only on confirmed terminal unpaid state", () => {
   for (const status of ["canceled", "expired"]) {
-    assert.equal(paymentDecision({...remote, status, total_paid_amount:"0.00"}, expected), "CANCELLED");
+    assert.equal(paymentDecision({...remote, status, status_detail: status, total_paid_amount:"0.00"}, expected), "CANCELLED");
     assert.equal(paymentDecision({...remote, status}, expected), "REVIEW");
   }
   for (const status of ["refunded", "charged_back", "failed"]) assert.equal(paymentDecision({...remote, status, total_paid_amount:"0.00"}, expected), "REVIEW");
@@ -73,4 +73,25 @@ test("same timestamp repairs only pending order misclassified as REVIEW", () => 
   assert.equal(shouldApplyRemoteUpdate(at, at, "PAID", "REVIEW", "created", "PENDING"), false);
   assert.equal(shouldApplyRemoteUpdate(at, at, "PENDING_PAYMENT", "created", "created", "PENDING"), false);
   assert.equal(shouldApplyRemoteUpdate(at, at, "PENDING_PAYMENT", "REVIEW", "processed", "PAID"), false);
+});
+
+test("verified sandbox cancellation may omit total_paid_amount when there are no transactions", () => {
+  const canceled = { ...remote, status: "canceled", status_detail: "canceled", total_paid_amount: undefined };
+  assert.equal(paymentDecision(canceled, expected), "CANCELLED");
+  assert.equal(paymentDecision({ ...canceled, transactions: { payments: [] } }, expected), "CANCELLED");
+  assert.equal(paymentDecision({ ...canceled, transactions: {} }, expected), "CANCELLED");
+  assert.equal(paymentDecision({ ...canceled, status_detail: undefined }, expected), "REVIEW");
+  assert.equal(paymentDecision({ ...canceled, total_paid_amount: "0.01" }, expected), "REVIEW");
+  for (const transactions of [null, [], { payments: [{ status: "processed", paid_amount: "1.00" }] }, { refunds: [{}] }, { chargebacks: [{}] }]) {
+    assert.equal(paymentDecision({ ...canceled, transactions }, expected), "REVIEW");
+    assert.equal(paymentDecision({ ...canceled, total_paid_amount: "0.00", transactions }, expected), "REVIEW");
+  }
+  assert.equal(paymentDecision({ ...canceled, status: "expired", status_detail: "expired" }, expected), "CANCELLED");
+});
+test("repair already observed terminal cancellation only while the local reservation is pending", () => {
+  const at = new Date(remote.last_updated_date);
+  assert.equal(shouldApplyRemoteUpdate(at, at, "PENDING_PAYMENT", "REVIEW", "canceled", "CANCELLED"), true);
+  assert.equal(shouldApplyRemoteUpdate(at, at, "CANCELLED", "canceled", "canceled", "CANCELLED"), false);
+  assert.equal(shouldApplyRemoteUpdate(at, at, "PAID", "REVIEW", "canceled", "CANCELLED"), false);
+  assert.equal(shouldApplyRemoteUpdate(at, new Date(at.getTime() - 1), "PENDING_PAYMENT", "REVIEW", "canceled", "CANCELLED"), false);
 });

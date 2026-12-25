@@ -48,7 +48,16 @@ export type RemoteOrder = {
   status_detail?: string;
   last_updated_date: string;
   checkout_url?: string;
+  transactions?: unknown;
 };
+
+function noTransactionRecords(value: unknown): boolean {
+  if (value === undefined) return true;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  // An empty transactions object or empty payment/refund/chargeback lists are safe.
+  // Unexpected or nonempty records need manual reconciliation.
+  return Object.values(value).every(records => Array.isArray(records) && records.length === 0);
+}
 
 export function paymentDecision(remote: RemoteOrder, expected: { id: string; total: number; seller: string; remoteId?: string | null }) {
   if (!remote || !validRemoteId(remote.id) || (expected.remoteId && remote.id !== expected.remoteId) ||
@@ -60,9 +69,14 @@ export function paymentDecision(remote: RemoteOrder, expected: { id: string; tot
       cents(remote.total_paid_amount) === expected.total) return "PAID";
   // Release only after an authoritative terminal unpaid state. A rejected but retryable
   // order, partial payment, refund or chargeback needs reconciliation, not restocking.
-  if (["canceled", "expired"].includes(remote.status) && cents(remote.total_paid_amount) === 0) return "CANCELLED";
+  if (["canceled", "expired"].includes(remote.status) && noTransactionRecords(remote.transactions)) {
+    const terminalDetail = remote.status_detail === "canceled" ||
+      (remote.status === "expired" && remote.status_detail === "expired");
+    if ((terminalDetail && remote.total_paid_amount === undefined) ||
+        ((terminalDetail || remote.status_detail === undefined) && cents(remote.total_paid_amount) === 0)) return "CANCELLED";
+  }
   // Orders API sandbox omits total_paid_amount/status_detail for a newly created order.
-  // Missing amount only permits opening the unpaid checkout; it never proves payment or cancellation.
+  // Missing amount on a created order only permits opening the unpaid checkout.
   if (remote.status === "created") return (remote.total_paid_amount === undefined || cents(remote.total_paid_amount) === 0) &&
     (remote.status_detail === undefined || remote.status_detail === "created") ? "PENDING" : "REVIEW";
   if (["processing", "action_required"].includes(remote.status)) return "PENDING";
@@ -77,10 +91,11 @@ export function createdOrderUrl(remote: RemoteOrder): string | null {
   return checkoutUrl("https://www.mercadopago.com.uy/checkout/v1/redirect?order_id=" + encodeURIComponent(remote.id));
 }
 
-/** Keep monotonically observed updates; repair only a previously misclassified created order. */
+/** Keep monotonically observed updates; repair only a previously misclassified pending or terminal-unpaid order. */
 export function shouldApplyRemoteUpdate(previous: Date | null, incoming: Date, localStatus: string,
   localProviderStatus: string | null, remoteStatus: string, decision: ReturnType<typeof paymentDecision>): boolean {
   if (!previous || incoming.getTime() > previous.getTime()) return true;
   return incoming.getTime() === previous.getTime() && localStatus === "PENDING_PAYMENT" &&
-    localProviderStatus === "REVIEW" && remoteStatus === "created" && decision === "PENDING";
+    localProviderStatus === "REVIEW" && ((remoteStatus === "created" && decision === "PENDING") ||
+      (["canceled", "expired"].includes(remoteStatus) && decision === "CANCELLED"));
 }
